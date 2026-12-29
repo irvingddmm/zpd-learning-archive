@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Day 02 · 从韦伯-费希纳对数律到史蒂文斯幂定律</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #14161e;
+    --surface-2: #1c1f2b;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #eef1f7;
+    --muted: #969db0;
+    --amber: #e8b86d;
+    --amber-dim: rgba(232, 184, 109, 0.14);
+    --cyan: #56ccf2;
+    --cyan-dim: rgba(86, 204, 242, 0.12);
+    --coral: #f06a6a;
+    --coral-dim: rgba(240, 106, 106, 0.14);
+    --green: #4cd98b;
+    --green-dim: rgba(76, 217, 139, 0.14);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(circle at 15% 0%, rgba(86,204,242,0.08), transparent 45%),
+                radial-gradient(circle at 85% 18%, rgba(232,184,109,0.08), transparent 42%),
+                var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    padding-bottom: 96px;
+  }
+  .container { max-width: 1020px; margin: 0 auto; padding: 0 24px; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 12, 16, 0.80);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1020px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 14px; }
+  .back-link {
+    font-size: 12.5px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+    transition: all 0.2s;
+  }
+  .back-link:hover { color: #fff; border-color: rgba(255,255,255,0.28); }
+  .brand { font-size: 13px; color: var(--amber); font-weight: 600; letter-spacing: 0.05em; text-decoration: none; }
+  .nav-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .nav-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: #fff; }
+
+  /* Hero */
+  .hero { padding: 56px 0 38px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--cyan); background: var(--cyan-dim); border: 1px solid rgba(86,204,242,0.3);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(27px, 4.2vw, 42px);
+    line-height: 1.24; letter-spacing: -0.02em; font-weight: 800;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #ffffff 28%, #56ccf2 70%, #e8b86d 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-lead { font-size: 16.5px; color: #c8cedd; max-width: 820px; margin-bottom: 28px; }
+  .zpd-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+  }
+  .zpd-item-label { font-size: 12px; color: var(--amber); font-weight: 600; margin-bottom: 4px; }
+  .zpd-item-text { font-size: 13.5px; color: var(--muted); }
+
+  /* Sections */
+  section { margin-top: 56px; }
+  .section-tag {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--cyan);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  h2 { font-size: 25px; font-weight: 750; margin-bottom: 16px; color: #fff; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: #f2f4fa; }
+  p { margin-bottom: 14px; color: #cfd5e4; font-size: 15.5px; }
+  .formula-box {
+    background: #101219; border: 1px solid rgba(86,204,242,0.22); border-radius: 12px;
+    padding: 14px 18px; margin: 16px 0; font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 14px; color: #e9f6ff; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+  }
+  .formula-note { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 13px; color: var(--muted); }
+  .callout {
+    border-left: 3px solid var(--amber);
+    background: linear-gradient(90deg, rgba(232,184,109,0.1), transparent);
+    padding: 16px 20px; border-radius: 0 12px 12px 0; margin: 20px 0;
+    font-size: 15px; color: #f6e7cb;
+  }
+  .lab-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    margin: 24px 0;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.32);
+  }
+  .lab-header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .lab-title { font-size: 16px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .lab-badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: var(--cyan-dim); color: var(--cyan); font-weight: 600; }
+
+  /* Controls & Buttons */
+  .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .btn {
+    background: var(--surface-2); color: #e2e6f0; border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s ease;
+  }
+  .btn:hover { border-color: var(--amber); color: #fff; }
+  .btn.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+  .btn-primary {
+    background: linear-gradient(135deg, #e8b86d, #d89a45);
+    color: #14110b; border: none; padding: 10px 18px; border-radius: 10px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer; transition: transform 0.15s ease, opacity 0.15s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); opacity: 0.95; }
+
+  .slider-group { margin-bottom: 16px; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 13.5px; color: #d6dceb; margin-bottom: 6px; }
+  .slider-val { font-family: "SF Mono", Menlo, monospace; color: var(--amber); font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 6px; }
+
+  .meter-row { margin-bottom: 14px; }
+  .meter-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .meter-bar { height: 9px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease, background 0.2s ease; }
+
+  /* Lab 1: Studio Lighting JND */
+  .studio-grid { display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 24px; align-items: stretch; }
+  @media (max-width: 820px) { .studio-grid { grid-template-columns: 1fr; } }
+  .studio-stage {
+    position: relative; min-height: 295px; border-radius: 14px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex; flex-direction: column; justify-content: space-between; padding: 18px;
+    transition: background-color 0.2s ease;
+  }
+  .studio-hud {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    z-index: 2; font-size: 12px;
+  }
+  .hud-pill {
+    padding: 4px 10px; border-radius: 999px; font-weight: 700;
+    backdrop-filter: blur(8px);
+  }
+  .subject-wrap {
+    display: flex; align-items: center; justify-content: center; gap: 28px; flex: 1; z-index: 2; padding: 12px 0;
+  }
+  .swatch-card {
+    width: 112px; height: 112px; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; font-size: 12px; font-weight: 700; transition: all 0.2s ease;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.45);
+  }
+  .jnd-banner {
+    z-index: 2; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    backdrop-filter: blur(8px); transition: all 0.2s ease;
+  }
+
+  /* Lab 2: Stevens Power Law Canvas */
+  .stevens-grid { display: grid; grid-template-columns: 1.35fr 0.9fr; gap: 24px; align-items: stretch; }
+  @media (max-width: 840px) { .stevens-grid { grid-template-columns: 1fr; } }
+  .canvas-box {
+    background: #0e1017; border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  canvas { width: 100%; display: block; border-radius: 8px; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .stat-tile {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+  }
+  .stat-k { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+  .stat-v { font-size: 18px; font-weight: 800; color: #fff; font-family: "SF Mono", Menlo, monospace; }
+
+  /* Lab 3: Pricing JND Sandbox */
+  .price-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: start; }
+  @media (max-width: 820px) { .price-grid { grid-template-columns: 1fr; } }
+  .price-receipt {
+    background: #0f1118; border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+  }
+  .price-big {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding-bottom: 14px; border-bottom: 1px dashed rgba(255,255,255,0.12); margin-bottom: 16px;
+  }
+  .price-old { font-size: 20px; color: var(--muted); font-weight: 600; }
+  .price-new { font-size: 32px; color: #fff; font-weight: 800; font-family: "SF Mono", Menlo, monospace; }
+  .verdict-box {
+    padding: 13px 15px; border-radius: 12px; font-size: 13.5px; line-height: 1.65;
+    border: 1px solid var(--border); margin-top: 14px;
+  }
+
+  /* Comparison Table */
+  .table-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%; border-collapse: collapse; background: var(--surface);
+    border-radius: 14px; overflow: hidden; border: 1px solid var(--border); font-size: 14px;
+  }
+  th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: rgba(255,255,255,0.03); color: var(--amber); font-weight: 700; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+
+  /* Quiz */
+  .quiz-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 26px; margin-top: 24px;
+  }
+  .q-block { padding: 18px 0; border-bottom: 1px solid var(--border); }
+  .q-block:last-of-type { border-bottom: none; }
+  .q-title { font-size: 15.5px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+  .opt {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.15s ease; margin-bottom: 6px;
+    font-size: 14.5px; color: #d5dbe8;
+  }
+  .opt:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1); }
+  .opt input { margin-top: 4px; accent-color: var(--amber); }
+  .feedback {
+    margin-top: 10px; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; display: none;
+  }
+  .feedback.ok { display: block; background: var(--green-dim); border: 1px solid rgba(76,217,139,0.35); color: #bff5d6; }
+  .feedback.err { display: block; background: var(--coral-dim); border: 1px solid rgba(240,106,106,0.35); color: #ffd0d0; }
+  .quiz-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 20px; }
+  .score-box {
+    display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    margin-top: 18px; padding: 16px 20px; border-radius: 12px;
+    background: rgba(86,204,242,0.08); border: 1px solid rgba(86,204,242,0.3);
+  }
+
+  /* References */
+  .ref-list { list-style: none; display: grid; gap: 10px; margin-top: 16px; }
+  .ref-list li {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 16px; font-size: 13.5px; color: #cdd3e2;
+  }
+  .ref-list a { color: var(--cyan); text-decoration: none; word-break: break-all; }
+  .ref-list a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a class="back-link" href="./index.html">← 返回档案馆</a>
+      <a class="brand" href="#top">ZPD · DAY 02</a>
+    </div>
+    <div class="nav-links">
+      <a href="#conflict">01 非线性断层</a>
+      <a href="#lab1">02 布光JND实验台</a>
+      <a href="#lab2">03 史蒂文斯幂律</a>
+      <a href="#lab3">04 价格感知沙盒</a>
+      <a href="#quiz">05 原理检验</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container" id="top">
+  <header class="hero">
+    <div class="eyebrow">Vygotsky ZPD · Lv.3 机制与实证模型 · 心理物理学 × 视觉神经科学 × 行为定价</div>
+    <h1>为什么多加一盏灯只亮了一点点，<br>涨价 20 元却像「抢钱」？</h1>
+    <p class="hero-lead">
+      昨天我们拆解了「大脑如何处理审美预测误差」。今天往底层再推一步：物理世界进入大脑之前的<strong>「感官换能器」</strong>本身就是高度非线性的。从棚拍加灯、AI 修图拉饱和度，到知识产品定价，人脑计算的从来不是绝对增量 $\Delta I$，而是<strong>相对比例与幂函数压缩</strong>。
+    </p>
+
+    <div class="zpd-strip">
+      <div>
+        <div class="zpd-item-label">🎯 已知锚点（昨天 + 你的实战）</div>
+        <div class="zpd-item-text">相机 EV 档位每加 1 档光量翻倍；棚拍暗调更有高级感；低价课涨 20 元差评多、高价全案涨几百反而无感。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">🚀 今日最近发展区跃迁（Lv.3）</div>
+        <div class="zpd-item-text">打通「韦伯比例阈值（JND）→ 费希纳对数律 → 史蒂文斯幂定律（压缩 $n&lt;1$ vs 扩张 $n&gt;1$）→ 神经对数编码与 Monroe 价格阈值」。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">🔬 今日交互实验台</div>
+        <div class="zpd-item-text">① 暗房布光 JND 临界实验台；② 史蒂文斯幂律多模态画布 + Web Audio 响度试听；③ 定价与折扣 JND 沙盒。</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Section 1 -->
+  <section id="conflict">
+    <div class="section-tag">Part 01 · The Nonlinear Transducer</div>
+    <h2>物理线性 ≠ 主观线性：大脑里的「对数尺」与「幂指数」</h2>
+    <p>
+      如果你用测光表看摄影棚：100W 的灯加上 100W 变成 200W，物理光通量翻了一倍（+1 EV）；但如果在已经很亮的 1000W 环境中再加 100W（1100W），同样是「+100W」，画面却仿佛纹丝不动。为什么？
+    </p>
+    <p>
+      1834 年德国生理学家 Ernst Weber 发现，人类分辨两个刺激所需的<strong>最小可觉差（Just Noticeable Difference, JND）</strong>并不是一个固定常数，而是与背景基准强度 $I$ 成正比。随后 Gustav Fechner (1860) 将其积分，得到经典的<strong>韦伯-费希纳定律</strong>：物理刺激呈几何级数增长，心理感受才呈算术级数增长。
+    </p>
+
+    <div class="formula-box">
+      <div><strong>韦伯定律：</strong> ΔI / I = k &nbsp;&nbsp;→&nbsp;&nbsp; <strong>费希纳对数律：</strong> S = c · ln(I / I₀)</div>
+      <div class="formula-note">k 为韦伯分数（如亮度约 0.08，重量约 0.02，价格约 0.10–0.15）</div>
+    </div>
+
+    <p>
+      更震撼的是神经科学证据：Stanislas Dehaene (2003) 与 Andreas Nieder (2009) 通过猕猴前额叶与顶内沟（IPS）单神经元电生理记录证明，大脑的「数字神经元」调谐曲线在线性坐标轴上越往大数越宽、越模糊，只有放到<strong>对数坐标轴（Logarithmic Mental Number Line）</strong>上，调谐宽度才处处相等！也就是说，大脑硬件在物理层面上就是按「比例」和「对数」在压缩信息。
+    </p>
+
+    <div class="callout">
+      <strong>核心反直觉推论：</strong> 大脑不是一台精密的电子秤（测量绝对差 $I_2 - I_1$），而是一台<strong>「比例雷达」</strong>（测量相对比值 $\Delta I / I$）。一切物理上的等量加法，在主观感知里都会被背景基数 $I$ 稀释。
+    </div>
+  </section>
+
+  <!-- Lab 1 -->
+  <section id="lab1">
+    <div class="section-tag">Part 02 · Interactive Lab 1</div>
+    <h2>实验台一：商业布光「韦伯对比度 × JND」临界模拟器</h2>
+    <p>
+      拖动<strong>环境底光 $L_b$</strong>（模拟黑棚暗调 vs 白棚强光）与<strong>主灯增量 $\Delta L$</strong>，观察同等的物理补光何时能击穿人眼的最小可觉差（JND），真正让餐盘/珠宝的高光质感「跳出来」。
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">💡 棚拍暗房对比度实验室 <span class="lab-badge">Weber Contrast: ΔL / L_b</span></div>
+        <div class="preset-row" style="margin-bottom:0;">
+          <button class="btn active" data-lpreset="dark">黑金暗调精修 (Lb=22, ΔL=18)</button>
+          <button class="btn" data-lpreset="bright">白棚过亮陷阱 (Lb=340, ΔL=18)</button>
+          <button class="btn" data-lpreset="edge">恰好踩中 JND 临界</button>
+        </div>
+      </div>
+
+      <div class="studio-grid">
+        <div class="studio-stage" id="studio-stage">
+          <div class="studio-hud">
+            <span class="hud-pill" id="hud-ev" style="background:rgba(0,0,0,0.55);color:#fff;border:1px solid rgba(255,255,255,0.18);">+0.86 EV</span>
+            <span class="hud-pill" id="hud-jnd">突破 JND</span>
+          </div>
+
+          <div class="subject-wrap">
+            <div class="swatch-card" id="swatch-bg">
+              <span>环境底光</span>
+              <span id="lbl-lb" style="font-family:monospace;margin-top:4px;">22 nit</span>
+            </div>
+            <div class="swatch-card" id="swatch-fg">
+              <span>受光主面</span>
+              <span id="lbl-lt" style="font-family:monospace;margin-top:4px;">40 nit</span>
+            </div>
+          </div>
+
+          <div class="jnd-banner" id="jnd-banner">
+            主观感知判定：质感层次清晰跳出。
+          </div>
+        </div>
+
+        <div>
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>环境底光亮度 $L_b$（背景基数）</span>
+              <span class="slider-val" id="val-lb">22 nit</span>
+            </div>
+            <input type="range" id="rng-lb" min="8" max="420" value="22" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>额外补光增量 $\Delta L$（物理加灯）</span>
+              <span class="slider-val" id="val-dl">18 nit</span>
+            </div>
+            <input type="range" id="rng-dl" min="1" max="160" value="18" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>韦伯辨别阈值 $k$（典型视觉对比阈值）</span>
+              <span class="slider-val" id="val-k">8.0%</span>
+            </div>
+            <input type="range" id="rng-k" min="3" max="20" step="0.5" value="8" />
+          </div>
+
+          <div class="meter-row" style="margin-top:18px;">
+            <div class="meter-label">
+              <span>韦伯对比度 $\Delta L / L_b$（需 ≥ <span id="lbl-k-req">8.0%</span> 才能明显分辨）</span>
+              <span id="lbl-weber-ratio" style="color:var(--cyan);font-weight:700;">81.8%</span>
+            </div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-weber" style="width:80%;background:var(--green);"></div></div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>等价曝光增量 $\log_2((L_b+\Delta L)/L_b)$</span>
+              <span id="lbl-ev-num" style="color:var(--amber);font-weight:700;">+0.86 EV</span>
+            </div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-ev" style="width:43%;background:var(--amber);"></div></div>
+          </div>
+
+          <p id="studio-explain" style="font-size:13.5px;color:#b8c0d4;margin-top:12px;margin-bottom:0;">
+            同样只加了 <strong>18 nit</strong>，但在黑金暗调（底光 22 nit）下，相对增量高达 <strong>81.8%</strong>（接近 +0.9 档光），食物高光和器皿边缘立刻立起来；切到「白棚过亮陷阱」试试，同样 +18 nit 会瞬间隐身！
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3 + Lab 2 -->
+  <section id="lab2">
+    <div class="section-tag">Part 03 · Stevens' Power Law</div>
+    <h2>实验台二：史蒂文斯推翻费希纳——为什么有的刺激被「压缩」，有的被「恐怖放大」？</h2>
+    <p>
+      1957–1961 年，哈佛心理物理学家 S. S. Stevens 在 <em>Science</em> 发表名篇《向费希纳致敬并废除他的定律》（<em>To Honor Fechner and Repeal His Law</em>）。他用「量值估计法」发现：对数律只是特例，真正统治所有人类感官的，是一条更简洁的<strong>幂函数</strong>：
+    </p>
+    <div class="formula-box">
+      <div><strong>史蒂文斯幂定律：</strong> ψ(I) = k · Iⁿ</div>
+      <div class="formula-note">n &lt; 1 压缩型（保护感官不过载） ｜ n = 1 线性 ｜ n &gt; 1 扩张型（放大危险与不适）</div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>感官 / 体验维度</th>
+            <th>幂指数 $n$</th>
+            <th>曲线形态</th>
+            <th>物理翻 8 倍 → 主观变化</th>
+            <th>在你的摄影 / AI / 运营中的映射</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>点/面视觉亮度</strong></td>
+            <td><code>0.33</code></td>
+            <td>强压缩 ($n &lt; 1$)</td>
+            <td>8<sup>0.33</sup> ≈ <strong>2.0 倍</strong></td>
+            <td>硬堆灯具瓦数回报递减极快；必须靠压暗背景（减法）而非猛加主光（加法）来拉反差。</td>
+          </tr>
+          <tr>
+            <td><strong>声音响度（声压）</strong></td>
+            <td><code>0.67</code></td>
+            <td>温和压缩 ($n &lt; 1$)</td>
+            <td>8<sup>0.67</sup> ≈ <strong>4.0 倍</strong></td>
+            <td>口播短视频背景音乐声压大很多，人耳只觉得大了一点点；响度压缩器能显著提升「饱满感」。</td>
+          </tr>
+          <tr>
+            <td><strong>视觉线段长度</strong></td>
+            <td><code>1.00</code></td>
+            <td>线性 ($n = 1$)</td>
+            <td>8<sup>1.00</sup> = <strong>8.0 倍</strong></td>
+            <td>比例、边距、构图三分线人类几乎无失真判断，所以 AI 排版歪 2px 都能一眼抓包。</td>
+          </tr>
+          <tr>
+            <td><strong>电击痛感 / 视觉过饱和刺眼度</strong></td>
+            <td><code>2.00–3.50</code></td>
+            <td>剧烈扩张 ($n &gt; 1$)</td>
+            <td>8<sup>2.2</sup> ≈ <strong>97 倍</strong></td>
+            <td>AI 修图锐化/HDR 稍微超标一点、或服务流程多一道卡顿，用户的厌恶感呈指数级爆炸！</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">📈 史蒂文斯幂律曲线 × Web Audio 实时感官对比台 <span class="lab-badge">ψ = Iⁿ vs ln(I)</span></div>
+        <div class="preset-row" style="margin-bottom:0;">
+          <button class="btn active" data-spreset="0.33">💡 视觉亮度 (n=0.33)</button>
+          <button class="btn" data-spreset="0.67">🔊 声音响度 (n=0.67)</button>
+          <button class="btn" data-spreset="1.00">📏 线段长度 (n=1.00)</button>
+          <button class="btn" data-spreset="2.20">⚡ 刺眼/痛觉摩擦 (n=2.20)</button>
+        </div>
+      </div>
+
+      <div class="stevens-grid">
+        <div class="canvas-box">
+          <canvas id="stevens-canvas" width="600" height="330"></canvas>
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12px;color:var(--muted);">
+            <span>实线（琥珀）：史蒂文斯幂律 ψ = Iⁿ</span>
+            <span>虚线（青色）：费希纳对数律</span>
+            <span>斜虚线（灰）：物理 1:1 线性</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>感官模态指数 $n$</span>
+              <span class="slider-val" id="val-n">0.33</span>
+            </div>
+            <input type="range" id="rng-n" min="0.25" max="2.60" step="0.01" value="0.33" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>物理刺激倍率 $I$（相对基准 1x）</span>
+              <span class="slider-val" id="val-i">8.0x</span>
+            </div>
+            <input type="range" id="rng-i" min="1.0" max="10.0" step="0.1" value="8.0" />
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-tile">
+              <div class="stat-k">物理刺激倍率 I</div>
+              <div class="stat-v" id="stat-phys" style="color:var(--cyan);">8.00x</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-k">主观感知强度 ψ = Iⁿ</div>
+              <div class="stat-v" id="stat-subj" style="color:var(--amber);">1.99x</div>
+            </div>
+          </div>
+
+          <div id="stevens-visual-bar" class="meter-row">
+            <div class="meter-label">
+              <span>感官压缩 / 放大直觉槽（相对线性预期）</span>
+              <span id="lbl-regime" style="color:var(--green);font-weight:700;">压缩保护区</span>
+            </div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-stevens" style="width:25%;background:var(--amber);"></div></div>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <button class="btn" id="audio-compare-btn">🔊 试听基准 1x vs 当前 I 倍响度</button>
+          </div>
+          <p id="stevens-explain" style="font-size:13.5px;color:#b8c0d4;margin-top:12px;margin-bottom:0;">
+            当前指数 <strong>n = 0.33</strong>（视觉亮度）：你把物理光源能量暴力堆到 <strong>8.0 倍</strong>，人眼主观感觉仅仅提亮了 <strong>1.99 倍</strong>！这就是为什么高端布光靠「控黑位」比「堆功率」省钱且高级得多。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4 + Lab 3 -->
+  <section id="lab3">
+    <div class="section-tag">Part 04 · Psychophysical Pricing</div>
+    <h2>实验台三：Monroe 价格感知沙盒——为什么「相对比例」主宰成交阻力？</h2>
+    <p>
+      1973 年 Kent B. Monroe 将韦伯-费希纳定律正式引入消费者行为学（<em>Buyers' Subjective Perceptions of Price</em>）。买家脑中存在一个内部「参考价格 $P_0$」，任何涨价、降价或促销优惠都必须先过两道关：<strong>① 是否跨过最小可觉差 JND（通常在 10%–15% 左右）？ ② 对数压缩下的绝对差 vs 相对比如何改变主观痛感？</strong>
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">🏷️ 定价与锚点 JND 沙盒 <span class="lab-badge">Monroe (1973) · ΔP / P₀</span></div>
+        <div class="preset-row" style="margin-bottom:0;">
+          <button class="btn active" data-ppreset="lowhike">99元引流课涨20元</button>
+          <button class="btn" data-ppreset="highhike">2999元全案涨200元</button>
+          <button class="btn" data-ppreset="weakdisc">399元直降30元</button>
+          <button class="btn" data-ppreset="anchordisc">599元划价→399元</button>
+        </div>
+      </div>
+
+      <div class="price-grid">
+        <div>
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>心理锚定原价 $P_0$</span>
+              <span class="slider-val" id="val-p0">¥ 99</span>
+            </div>
+            <input type="range" id="rng-p0" min="29" max="4999" step="10" value="99" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>价格变动额 $\Delta P$（正=涨价 / 负=降价）</span>
+              <span class="slider-val" id="val-dp">+¥ 20</span>
+            </div>
+            <input type="range" id="rng-dp" min="-600" max="600" step="5" value="20" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>目标客群价格 JND 阈值 $k$</span>
+              <span class="slider-val" id="val-pk">12%</span>
+            </div>
+            <input type="range" id="rng-pk" min="5" max="25" step="1" value="12" />
+          </div>
+
+          <p style="font-size:13.5px;color:var(--muted);margin-top:8px;margin-bottom:0;">
+            💡 实操启示：做小额让利时，如果 $|\Delta P / P_0| &lt; k$，降价的钱白白损失毛利却换不来「便宜感」——此时应把优惠拆成独立低锚点赠品（赠品自身作为 $P_0$，感知价值 100% 击穿阈值）。做提价时，若产品高溢价且提价幅度控制 $&lt; k$，则能安静改善利润率。
+          </p>
+        </div>
+
+        <div class="price-receipt">
+          <div class="price-big">
+            <div>
+              <div style="font-size:12px;color:var(--muted);">参考锚点原价 P₀</div>
+              <div class="price-old" id="p-old">¥ 99</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:12px;color:var(--muted);">调整后报价 P₁</div>
+              <div class="price-new" id="p-new">¥ 119</div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>物理变动额 |ΔP|</span>
+              <span id="p-abs" style="color:#fff;font-weight:700;">+20 元</span>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>韦伯相对变动率 |ΔP| / P₀（阈值：<span id="p-req">12%</span>）</span>
+              <span id="p-pct" style="color:var(--coral);font-weight:700;">+20.2%</span>
+            </div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-price" style="width:67%;background:var(--coral);"></div></div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>费希纳对数心理距 |ln(P₁ / P₀)|</span>
+              <span id="p-log" style="color:var(--amber);font-weight:700;">0.184</span>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="p-verdict">
+            🚨 <strong>已严重击穿涨价 JND（+20.2% &gt; 12%）</strong>：虽然绝对金额只有 20 元，但相对 99 元底价冲击极大，用户会明确感知「贵了一大截」，转化率容易断崖下跌。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quiz Section -->
+  <section id="quiz">
+    <div class="section-tag">Part 05 · Active Recall Verification</div>
+    <h2>核心原理检验（3 道实战推演题）</h2>
+    <p>完成下方 3 道情境题并点击核验，可一键复制答题摘要发给我，用于同步 <code>learning_log.json</code> 并校准明天的最近发展区难度。</p>
+
+    <div class="quiz-card">
+      <div class="q-block">
+        <div class="q-title">Q1. 在商业静物摄影中，把主灯从 100W 提到 200W 能带来明显 +1 EV 提亮；但在 1000W 的强环境光下同样额外增加 100W（变为 1100W），画面却几乎看不出明暗变化。这最直接体现了哪条机制？</div>
+        <label class="opt"><input type="radio" name="q1" value="A"> A) 视网膜感光细胞在 1000W 环境光下已经完全饱和失活</label>
+        <label class="opt"><input type="radio" name="q1" value="B"> B) 韦伯定律（ΔI / I = k）：人眼感知亮度变化取决于相对增量比例（100% vs 10%）而非绝对功率增量</label>
+        <label class="opt"><input type="radio" name="q1" value="C"> C) 史蒂文斯幂定律指出亮度指数 n = 1.0，因此亮度变化严格线性</label>
+        <label class="opt"><input type="radio" name="q1" value="D"> D) 加工流畅性过高导致预测误差归零，触发无聊效应</label>
+        <div class="feedback" id="fb-1"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title">Q2. 依据 S. S. Stevens (1961) 的幂定律 ψ = k·Iⁿ，为什么「不断堆灯具功率提亮」的边际收益越来越低，而「AI 修图过锐/过饱和」或「购买流程多一道多余摩擦」只要超标一点点就会迅速引发强烈反感？</div>
+        <label class="opt"><input type="radio" name="q2" value="A"> A) 亮度属于扩张型模态（n &gt; 1），而刺眼/痛感摩擦属于压缩型模态（n &lt; 1）</label>
+        <label class="opt"><input type="radio" name="q2" value="B"> B) 亮度属于压缩型模态（n ≈ 0.33 &lt; 1，物理翻 8 倍主观仅约 2 倍）；而厌恶/痛觉刺激常呈扩张型模态（n &gt; 1，物理微增即引发主观剧烈放大）</label>
+        <label class="opt"><input type="radio" name="q2" value="C"> C) 费希纳对数律证明人类所有感官的增长斜率都大于 1</label>
+        <label class="opt"><input type="radio" name="q2" value="D"> D) 神经对数线只对正数有效，无法编码负面体验</label>
+        <div class="feedback" id="fb-2"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title">Q3. 假设某客群对价格变动的韦伯阈值（JND）约为 12%。一款 199 元的入门课直接涨价 40 元（+20.1%）引发明显退订，而一套 3980 元的高定视觉全案同样涨价 240 元（+6.0%）却几乎没有成交阻力。用 Monroe (1973) 主观价格感知模型解释，最准确的是？</div>
+        <label class="opt"><input type="radio" name="q3" value="A"> A) 高客单价客户决策时完全不理会价格数字</label>
+        <label class="opt"><input type="radio" name="q3" value="B"> B) 3980 元涨 240 元虽然绝对额是 40 元的 6 倍，但相对变动率（6.0%）未跨越约 12% 的价格 JND 阈值，落在了心理无感区内</label>
+        <label class="opt"><input type="radio" name="q3" value="C"> C) 只要价格左位数不发生改变，史蒂文斯幂指数就自动降为 0</label>
+        <label class="opt"><input type="radio" name="q3" value="D"> D) 降价时的 JND 阈值永远严格小于涨价时的 JND 阈值</label>
+        <div class="feedback" id="fb-3"></div>
+      </div>
+
+      <div class="quiz-actions">
+        <button class="btn-primary" id="submit-quiz">提交并核验答案</button>
+        <button class="btn" id="copy-quiz">📋 一键复制答题摘要</button>
+      </div>
+
+      <div class="score-box" id="score-box">
+        <strong id="score-text" style="font-size:16px;color:#fff;">本次得分：0 / 3</strong>
+        <span id="copy-hint" style="font-size:13.5px;color:var(--cyan);"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- References -->
+  <section id="refs">
+    <div class="section-tag">Part 06 · Verified Academic Sources</div>
+    <h2>权威文献与可核实参考来源</h2>
+    <ul class="ref-list">
+      <li>
+        <strong>[1] Stevens, S. S. (1957).</strong> <em>On the psychophysical law.</em> Psychological Review, 64(3), 153–181. 提出直接量值估计法并首次系统质疑费希纳对数律。<br>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/13441853/" target="_blank" rel="noopener noreferrer">https://pubmed.ncbi.nlm.nih.gov/13441853/</a>
+      </li>
+      <li>
+        <strong>[2] Stevens, S. S. (1961).</strong> <em>To honor Fechner and repeal his law: A power function, not a log function, describes the operating characteristic of a sensory system.</em> Science, 133(3446), 80–86. 确立跨感官模态幂定律 ψ = kIⁿ 及其不同指数分类。<br>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/17769332/" target="_blank" rel="noopener noreferrer">https://pubmed.ncbi.nlm.nih.gov/17769332/</a>
+      </li>
+      <li>
+        <strong>[3] Dehaene, S. (2003).</strong> <em>The neural basis of the Weber–Fechner law: a logarithmic mental number line.</em> Trends in Cognitive Sciences, 7(4), 145–147. 揭示大脑顶叶与前额叶神经元对数值与量级的对数压缩编码机制。<br>
+        <a href="https://doi.org/10.1016/S1364-6613(03)00055-X" target="_blank" rel="noopener noreferrer">https://doi.org/10.1016/S1364-6613(03)00055-X</a>
+      </li>
+      <li>
+        <strong>[4] Nieder, A., &amp; Dehaene, S. (2009).</strong> <em>Representation of number in the brain.</em> Annual Review of Neuroscience, 32, 185–208. 全面综述灵长类顶内沟（IPS）与前额叶如何实现符合韦伯定律的神经编码。<br>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/19400715/" target="_blank" rel="noopener noreferrer">https://pubmed.ncbi.nlm.nih.gov/19400715/</a>
+      </li>
+      <li>
+        <strong>[5] Monroe, K. B. (1973).</strong> <em>Buyers' Subjective Perceptions of Price.</em> Journal of Marketing Research, 10(1), 70–80. 将韦伯-费希纳最小可觉差（JND）与参考价格机制系统引入消费者定价心理学。<br>
+        <a href="https://doi.org/10.1177/002224377301000110" target="_blank" rel="noopener noreferrer">https://doi.org/10.1177/002224377301000110</a>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<script>
+// ========== LAB 1: STUDIO LIGHTING JND ==========
+const rngLb = document.getElementById('rng-lb');
+const rngDl = document.getElementById('rng-dl');
+const rngK  = document.getElementById('rng-k');
+const studioStage = document.getElementById('studio-stage');
+const swatchBg = document.getElementById('swatch-bg');
+const swatchFg = document.getElementById('swatch-fg');
+const studioPresets = document.querySelectorAll('[data-lpreset]');
+
+function nitToCssGray(nit) {
+  // Perceptual gamma approximation for screen display (sRGB-like power ~0.42)
+  const norm = Math.min(1, Math.max(0, nit / 520));
+  const v = Math.round(Math.pow(norm, 0.42) * 245);
+  return v;
+}
+
+function updateStudio() {
+  const lb = parseFloat(rngLb.value);
+  const dl = parseFloat(rngDl.value);
+  const kPct = parseFloat(rngK.value);
+  const lt = lb + dl;
+  const ratio = (dl / lb) * 100;
+  const ev = Math.log2(lt / lb);
+
+  document.getElementById('val-lb').textContent = `${lb} nit`;
+  document.getElementById('val-dl').textContent = `+${dl} nit`;
+  document.getElementById('val-k').textContent = `${kPct.toFixed(1)}%`;
+  document.getElementById('lbl-k-req').textContent = `${kPct.toFixed(1)}%`;
+
+  document.getElementById('lbl-lb').textContent = `${lb} nit`;
+  document.getElementById('lbl-lt').textContent = `${lt} nit`;
+  document.getElementById('hud-ev').textContent = `+${ev.toFixed(2)} EV`;
+  document.getElementById('lbl-ev-num').textContent = `+${ev.toFixed(2)} EV`;
+  document.getElementById('lbl-weber-ratio').textContent = `${ratio.toFixed(1)}%`;
+
+  const gBg = nitToCssGray(lb);
+  const gFg = nitToCssGray(lt);
+  const textOnBg = gBg > 145 ? '#15171e' : '#eef1f7';
+  const textOnFg = gFg > 145 ? '#15171e' : '#eef1f7';
+
+  studioStage.style.backgroundColor = `rgb(${gBg}, ${gBg}, ${Math.min(255, gBg + 6)})`;
+  swatchBg.style.backgroundColor = `rgb(${gBg}, ${gBg}, ${gBg})`;
+  swatchBg.style.color = textOnBg;
+  swatchBg.style.border = `1px solid ${gBg > 145 ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.22)'}`;
+
+  swatchFg.style.background = `radial-gradient(circle at 32% 28%, rgb(${Math.min(255,gFg+26)},${Math.min(255,gFg+22)},${Math.min(255,gFg+14)}), rgb(${gFg},${gFg},${gFg}))`;
+  swatchFg.style.color = textOnFg;
+  swatchFg.style.border = `1px solid ${gFg > 145 ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.25)'}`;
+
+  const barWeber = document.getElementById('bar-weber');
+  barWeber.style.width = `${Math.min(100, (ratio / 100) * 100)}%`;
+  document.getElementById('bar-ev').style.width = `${Math.min(100, (ev / 2.5) * 100)}%`;
+
+  const hudJnd = document.getElementById('hud-jnd');
+  const banner = document.getElementById('jnd-banner');
+  const explain = document.getElementById('studio-explain');
+
+  if (ratio >= kPct * 2.5) {
+    barWeber.style.background = 'var(--green)';
+    hudJnd.textContent = '★ 强突破 JND · 层次锐利';
+    hudJnd.style.background = 'rgba(76,217,139,0.22)';
+    hudJnd.style.color = '#bff5d6';
+    hudJnd.style.border = '1px solid rgba(76,217,139,0.45)';
+    banner.style.background = 'rgba(11,12,16,0.72)';
+    banner.style.color = '#bff5d6';
+    banner.textContent = `视觉结论：相对增量 ${ratio.toFixed(1)}% 远超阈值 ${kPct.toFixed(1)}%，主体与背景质感明确分离！`;
+  } else if (ratio >= kPct) {
+    barWeber.style.background = 'var(--amber)';
+    hudJnd.textContent = '✓ 刚过 JND · 微妙过渡';
+    hudJnd.style.background = 'rgba(232,184,109,0.25)';
+    hudJnd.style.color = '#f8e3be';
+    hudJnd.style.border = '1px solid rgba(232,184,109,0.5)';
+    banner.style.background = 'rgba(11,12,16,0.72)';
+    banner.style.color = '#f8e3be';
+    banner.textContent = `视觉结论：相对增量 ${ratio.toFixed(1)}% 刚刚跨越阈值，呈现细腻微反差（适合丝绸/皮肤高光过渡）。`;
+  } else {
+    barWeber.style.background = 'var(--coral)';
+    hudJnd.textContent = '✕ 低于 JND · 肉眼几乎无感';
+    hudJnd.style.background = 'rgba(240,106,106,0.25)';
+    hudJnd.style.color = '#ffd2d2';
+    hudJnd.style.border = '1px solid rgba(240,106,106,0.5)';
+    banner.style.background = 'rgba(11,12,16,0.75)';
+    banner.style.color = '#ffd2d2';
+    banner.textContent = `视觉结论：相对增量仅 ${ratio.toFixed(1)}%（< ${kPct.toFixed(1)}%），白白浪费灯具功率，受光面与背景融成一片！`;
+  }
+
+  explain.innerHTML = `在 <strong>${lb} nit</strong> 底光下额外补光 <strong>+${dl} nit</strong>，韦伯对比度为 <strong>${ratio.toFixed(1)}%</strong>（约 <strong>+${ev.toFixed(2)} EV</strong>）。` +
+    (ratio < kPct
+      ? `因为环境基数太高，同等物理光量被严重稀释——与其硬加瓦数，不如<strong>压暗环境底光 L_b</strong>！`
+      : `由于底光控制得当，少许补光就能有效拉出立体感与高光层次。`);
+}
+
+[rngLb, rngDl, rngK].forEach(el => el.addEventListener('input', () => {
+  studioPresets.forEach(b => b.classList.remove('active'));
+  updateStudio();
+}));
+
+studioPresets.forEach(btn => {
+  btn.addEventListener('click', () => {
+    studioPresets.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const p = btn.dataset.lpreset;
+    if (p === 'dark') { rngLb.value = 22; rngDl.value = 18; rngK.value = 8; }
+    else if (p === 'bright') { rngLb.value = 340; rngDl.value = 18; rngK.value = 8; }
+    else { rngLb.value = 150; rngDl.value = 12; rngK.value = 8; }
+    updateStudio();
+  });
+});
+updateStudio();
+
+// ========== LAB 2: STEVENS' POWER LAW CANVAS & AUDIO ==========
+const sCanvas = document.getElementById('stevens-canvas');
+const sCtx = sCanvas.getContext('2d');
+const rngN = document.getElementById('rng-n');
+const rngI = document.getElementById('rng-i');
+const sPresets = document.querySelectorAll('[data-spreset]');
+
+function drawStevens() {
+  const n = parseFloat(rngN.value);
+  const Icur = parseFloat(rngI.value);
+  const subj = Math.pow(Icur, n);
+
+  document.getElementById('val-n').textContent = n.toFixed(2);
+  document.getElementById('val-i').textContent = `${Icur.toFixed(1)}x`;
+  document.getElementById('stat-phys').textContent = `${Icur.toFixed(2)}x`;
+  document.getElementById('stat-subj').textContent = `${subj.toFixed(2)}x`;
+
+  const bar = document.getElementById('bar-stevens');
+  const regime = document.getElementById('lbl-regime');
+  const explain = document.getElementById('stevens-explain');
+
+  const ratioVsLinear = subj / Icur;
+  bar.style.width = `${Math.min(100, (subj / 18) * 100)}%`;
+
+  if (n < 0.92) {
+    bar.style.background = 'var(--amber)';
+    regime.style.color = 'var(--green)';
+    regime.textContent = `压缩型模态 (n=${n.toFixed(2)} < 1)`;
+    explain.innerHTML = `当前处于<strong>压缩型模态（n = ${n.toFixed(2)}）</strong>：物理刺激放大到 <strong>${Icur.toFixed(1)}x</strong>，主观感受仅增长到 <strong>${subj.toFixed(2)}x</strong>（相当于线性预期的 ${(ratioVsLinear*100).toFixed(0)}%）。大自然用对数/幂压缩防止强光或巨响烧坏大脑。`;
+  } else if (n <= 1.08) {
+    bar.style.background = 'var(--cyan)';
+    regime.style.color = 'var(--cyan)';
+    regime.textContent = `近似线性模态 (n≈1.0)`;
+    explain.innerHTML = `当前处于<strong>近似线性区（n = ${n.toFixed(2)}）</strong>：物理放大 <strong>${Icur.toFixed(1)}x</strong>，主观感受也约 <strong>${subj.toFixed(2)}x</strong>，如视觉长度与比例判断——这也是构图对称偏差一丁点就会被察觉的原因。`;
+  } else {
+    bar.style.background = 'var(--coral)';
+    regime.style.color = 'var(--coral)';
+    regime.textContent = `扩张型模态 (n=${n.toFixed(2)} > 1)`;
+    explain.innerHTML = `🚨 当前处于<strong>扩张型模态（n = ${n.toFixed(2)}）</strong>：物理刺激只放大到 <strong>${Icur.toFixed(1)}x</strong>，主观痛感/不适感竟暴增到 <strong>${subj.toFixed(2)}x</strong>！这就是为什么 AI 画面略微过锐、或交付多一道卡顿会瞬间引爆负评。`;
+  }
+
+  // Draw Canvas
+  const W = sCanvas.width, H = sCanvas.height;
+  sCtx.clearRect(0, 0, W, H);
+  sCtx.fillStyle = '#0e1017';
+  sCtx.fillRect(0, 0, W, H);
+
+  const padL = 52, padR = 24, padT = 24, padB = 40;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const maxI = 10;
+  const maxPsi = Math.max(12, Math.min(45, Math.pow(maxI, n) * 1.05));
+
+  // Grid lines
+  sCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  sCtx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (plotH * g) / 4;
+    sCtx.beginPath(); sCtx.moveTo(padL, y); sCtx.lineTo(W - padR, y); sCtx.stroke();
+    const valY = (maxPsi * (1 - g / 4)).toFixed(0);
+    sCtx.fillStyle = '#7e8599';
+    sCtx.font = '11px monospace';
+    sCtx.fillText(`${valY}x`, 12, y + 4);
+  }
+  for (let xTick = 1; xTick <= 10; xTick += 3) {
+    const x = padL + ((xTick - 1) / (maxI - 1)) * plotW;
+    sCtx.fillStyle = '#7e8599';
+    sCtx.fillText(`${xTick}x`, x - 6, H - 14);
+  }
+  sCtx.fillText('物理刺激强度 I →', padL + plotW / 2 - 48, H - 14);
+
+  const toX = I => padL + ((I - 1) / (maxI - 1)) * plotW;
+  const toY = psi => padT + plotH - Math.min(1, psi / maxPsi) * plotH;
+
+  // 1. Linear reference (dashed gray)
+  sCtx.save();
+  sCtx.setLineDash([5, 5]);
+  sCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+  sCtx.lineWidth = 1.5;
+  sCtx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const I = 1 + (i / 90) * (maxI - 1);
+    const x = toX(I), y = toY(I);
+    if (i === 0) sCtx.moveTo(x, y); else sCtx.lineTo(x, y);
+  }
+  sCtx.stroke();
+  sCtx.restore();
+
+  // 2. Fechner log curve: 1 + 2.5 * ln(I) (dashed cyan)
+  sCtx.save();
+  sCtx.setLineDash([4, 4]);
+  sCtx.strokeStyle = 'rgba(86,204,242,0.7)';
+  sCtx.lineWidth = 2;
+  sCtx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const I = 1 + (i / 90) * (maxI - 1);
+    const fechner = 1 + 2.5 * Math.log(I);
+    const x = toX(I), y = toY(fechner);
+    if (i === 0) sCtx.moveTo(x, y); else sCtx.lineTo(x, y);
+  }
+  sCtx.stroke();
+  sCtx.restore();
+
+  // 3. Stevens power curve (solid amber/coral)
+  sCtx.strokeStyle = n > 1.08 ? '#f06a6a' : '#e8b86d';
+  sCtx.lineWidth = 3.2;
+  sCtx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const I = 1 + (i / 120) * (maxI - 1);
+    const psi = Math.pow(I, n);
+    const x = toX(I), y = toY(psi);
+    if (i === 0) sCtx.moveTo(x, y); else sCtx.lineTo(x, y);
+  }
+  sCtx.stroke();
+
+  // Active point marker
+  const cx = toX(Icur);
+  const cy = toY(subj);
+  sCtx.fillStyle = n > 1.08 ? '#f06a6a' : '#e8b86d';
+  sCtx.beginPath(); sCtx.arc(cx, cy, 6, 0, Math.PI * 2); sCtx.fill();
+  sCtx.strokeStyle = '#fff'; sCtx.lineWidth = 2; sCtx.stroke();
+
+  sCtx.fillStyle = '#fff';
+  sCtx.font = 'bold 12px monospace';
+  const labelText = `(${Icur.toFixed(1)}x, ${subj.toFixed(2)}x)`;
+  sCtx.fillText(labelText, Math.min(W - 115, cx + 10), Math.max(padT + 14, cy - 10));
+}
+
+[rngN, rngI].forEach(el => el.addEventListener('input', () => {
+  sPresets.forEach(b => b.classList.remove('active'));
+  drawStevens();
+}));
+
+sPresets.forEach(btn => {
+  btn.addEventListener('click', () => {
+    sPresets.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    rngN.value = btn.dataset.spreset;
+    drawStevens();
+  });
+});
+drawStevens();
+
+// Web Audio Loudness perception demo
+let audioCtx = null;
+function playTone(gainVal, startOffset, dur = 0.55) {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const now = audioCtx.currentTime + startOffset;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(440, now);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(Math.min(0.45, gainVal), now + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + dur + 0.04);
+}
+document.getElementById('audio-compare-btn').addEventListener('click', () => {
+  const Icur = parseFloat(rngI.value);
+  // Base amplitude 0.035; scale amplitude carefully so it stays safe for headphones while demonstrating compressive loudness
+  const baseAmp = 0.035;
+  const scaledAmp = Math.min(0.35, baseAmp * Math.sqrt(Icur)); // power-scaled sound pressure
+  playTone(baseAmp, 0, 0.5);
+  playTone(scaledAmp, 0.65, 0.6);
+});
+
+// ========== LAB 3: MONROE PRICING JND SANDBOX ==========
+const rngP0 = document.getElementById('rng-p0');
+const rngDp = document.getElementById('rng-dp');
+const rngPk = document.getElementById('rng-pk');
+const pPresets = document.querySelectorAll('[data-ppreset]');
+
+function updatePrice() {
+  const p0 = parseFloat(rngP0.value);
+  let dp = parseFloat(rngDp.value);
+  if (p0 + dp < 1) dp = 1 - p0;
+  const p1 = p0 + dp;
+  const kPct = parseFloat(rngPk.value);
+  const absRatio = (Math.abs(dp) / p0) * 100;
+  const signedRatio = (dp / p0) * 100;
+  const logDist = Math.abs(Math.log(p1 / p0));
+
+  document.getElementById('val-p0').textContent = `¥ ${p0}`;
+  document.getElementById('val-dp').textContent = `${dp >= 0 ? '+' : '-'}¥ ${Math.abs(dp)}`;
+  document.getElementById('val-pk').textContent = `${kPct}%`;
+  document.getElementById('p-req').textContent = `${kPct}%`;
+
+  document.getElementById('p-old').textContent = `¥ ${p0}`;
+  document.getElementById('p-new').textContent = `¥ ${p1}`;
+  document.getElementById('p-abs').textContent = `${dp >= 0 ? '+' : ''}${dp} 元`;
+  document.getElementById('p-pct').textContent = `${signedRatio >= 0 ? '+' : ''}${signedRatio.toFixed(1)}%`;
+  document.getElementById('p-log').textContent = logDist.toFixed(3);
+
+  const bar = document.getElementById('bar-price');
+  bar.style.width = `${Math.min(100, (absRatio / 35) * 100)}%`;
+
+  const pctEl = document.getElementById('p-pct');
+  const verdict = document.getElementById('p-verdict');
+
+  if (dp === 0) {
+    bar.style.background = 'var(--muted)';
+    pctEl.style.color = 'var(--muted)';
+    verdict.style.background = 'rgba(255,255,255,0.03)';
+    verdict.innerHTML = '当前价格未发生变动（ΔP = 0）。拖动滑块或点击上方预设对比高低客单价下的感知差异。';
+    return;
+  }
+
+  const crossed = absRatio >= kPct;
+  if (dp > 0) {
+    if (crossed) {
+      bar.style.background = 'var(--coral)';
+      pctEl.style.color = 'var(--coral)';
+      verdict.style.background = 'var(--coral-dim)';
+      verdict.innerHTML = `🚨 <strong>已击穿涨价 JND（+${absRatio.toFixed(1)}% ≥ ${kPct}%）</strong>：相对原价 ¥${p0} 变动过于剧烈，极易被客户判定为「涨太狠」，需拆分成升级包或重构价值锚点。`;
+    } else {
+      bar.style.background = 'var(--green)';
+      pctEl.style.color = 'var(--green)';
+      verdict.style.background = 'var(--green-dim)';
+      verdict.innerHTML = `✅ <strong>落在涨价无感区（+${absRatio.toFixed(1)}% &lt; ${kPct}%）</strong>：虽然绝对额增加了 ${dp} 元，但未跨过 ${p0} 元基准的 JND 门槛，客户几乎不会感受到明显阻力。`;
+    }
+  } else {
+    if (crossed) {
+      bar.style.background = 'var(--cyan)';
+      pctEl.style.color = 'var(--cyan)';
+      verdict.style.background = 'var(--cyan-dim)';
+      verdict.innerHTML = `⚡ <strong>折扣击穿感知阈值（-${absRatio.toFixed(1)}% ≥ ${kPct}%）</strong>：降幅足够大或原锚点足够高，用户大脑会产生明确的「占到便宜」信号，适合做临门一脚转化。`;
+    } else {
+      bar.style.background = 'var(--amber)';
+      pctEl.style.color = 'var(--amber)';
+      verdict.style.background = 'var(--amber-dim)';
+      verdict.innerHTML = `⚠️ <strong>无效让利区（-${absRatio.toFixed(1)}% &lt; ${kPct}%）</strong>：你实打实少了 ${Math.abs(dp)} 元利润，但折扣比例没跨过 JND 阈值，买家觉得「跟没打折一样」——不如改送等值低锚点高感知赠品！`;
+    }
+  }
+}
+
+[rngP0, rngDp, rngPk].forEach(el => el.addEventListener('input', () => {
+  pPresets.forEach(b => b.classList.remove('active'));
+  updatePrice();
+}));
+
+pPresets.forEach(btn => {
+  btn.addEventListener('click', () => {
+    pPresets.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const p = btn.dataset.ppreset;
+    if (p === 'lowhike') { rngP0.value = 99; rngDp.value = 20; rngPk.value = 12; }
+    else if (p === 'highhike') { rngP0.value = 2999; rngDp.value = 200; rngPk.value = 12; }
+    else if (p === 'weakdisc') { rngP0.value = 399; rngDp.value = -30; rngPk.value = 12; }
+    else { rngP0.value = 599; rngDp.value = -200; rngPk.value = 12; }
+    updatePrice();
+  });
+});
+updatePrice();
+
+// ========== QUIZ ==========
+const answers = {
+  q1: {
+    right: 'B',
+    ok: '✅ 正确！韦伯定律 ΔI / I = k 决定了感知依赖相对比例（100/100=100% 明显跳出，100/1000=10% 几乎被环境基数稀释）。',
+    err: '❌ 再想想：不是视网膜坏死，也不是线性反应。正确答案是 B：韦伯定律决定了辨别依赖相对增量比例而非绝对增量。'
+  },
+  q2: {
+    right: 'B',
+    ok: '✅ 正确！亮度是典型压缩型模态（n ≈ 0.33 < 1），而刺眼/痛感摩擦属于扩张型模态（n > 1），这也是布光要做减法、产品体验要先消摩擦的底层原因。',
+    err: '❌ 方向反了：亮度是压缩型（n ≈ 0.33 < 1），痛觉与厌恶刺激才是扩张型（n > 1），因此正确答案是 B。'
+  },
+  q3: {
+    right: 'B',
+    ok: '✅ 正确！Monroe (1973) 指出消费者评价的是相对参考价格的变化率 ΔP/P₀：6.0% 未越过 12% JND 阈值，因此落在心理无感区内。',
+    err: '❌ 核心机制是 B：240/3980 = 6.0% < 12% 的价格 JND 阈值，落在无感区内；而 40/199 = 20.1% 严重越线。'
+  }
+};
+
+let lastSummary = '';
+document.getElementById('submit-quiz').addEventListener('click', () => {
+  let score = 0;
+  const picks = [];
+  ['q1', 'q2', 'q3'].forEach((k, idx) => {
+    const sel = document.querySelector(`input[name="${k}"]:checked`);
+    const fb = document.getElementById(`fb-${idx + 1}`);
+    const val = sel ? sel.value : '未作答';
+    picks.push(`Q${idx + 1}:${val}`);
+    if (val === answers[k].right) {
+      score++;
+      fb.className = 'feedback ok';
+      fb.textContent = answers[k].ok;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = answers[k].err;
+    }
+  });
+  const box = document.getElementById('score-box');
+  box.style.display = 'flex';
+  document.getElementById('score-text').textContent = `本次得分：${score} / 3`;
+  lastSummary = `【ZPD Day 02 答题反馈】得分 ${score}/3（${picks.join('，')}）。请帮我更新 learning_log.json 并据此调整明天的认知难度。`;
+  document.getElementById('copy-hint').textContent = score === 3
+    ? '完美掌握！明天可以挑战 Lv.4（信息经济学：昂贵信号理论或信号检测论 SDT）。'
+    : '建议再调节上方对应实验台复盘一下，巩固非线性感知机制后再进阶。';
+});
+
+document.getElementById('copy-quiz').addEventListener('click', async () => {
+  if (!lastSummary) {
+    alert('请先点击「提交并核验答案」哦！');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(lastSummary);
+    document.getElementById('copy-hint').textContent = '已复制到剪贴板！直接粘贴发给 AI 即可同步学习记录。';
+  } catch (e) {
+    prompt('复制下方文本发给 AI：', lastSummary);
+  }
+});
+</script>
+</body>
+</html>

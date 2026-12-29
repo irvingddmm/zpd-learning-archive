@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Day 01 · 从加工流畅性到预测误差的审美经济学</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #14161e;
+    --surface-2: #1c1f2b;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #eef1f7;
+    --muted: #969db0;
+    --amber: #e8b86d;
+    --amber-dim: rgba(232, 184, 109, 0.14);
+    --cyan: #56ccf2;
+    --cyan-dim: rgba(86, 204, 242, 0.12);
+    --coral: #f06a6a;
+    --green: #4cd98b;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(circle at 18% 0%, rgba(232,184,109,0.08), transparent 45%),
+                radial-gradient(circle at 85% 18%, rgba(86,204,242,0.07), transparent 40%),
+                var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    padding-bottom: 96px;
+  }
+  .container { max-width: 1020px; margin: 0 auto; padding: 0 24px; }
+
+  /* Top Nav */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 12, 16, 0.78);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1020px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { font-size: 13px; color: var(--amber); font-weight: 600; letter-spacing: 0.06em; text-decoration: none; }
+  .nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
+  .nav-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: #fff; }
+
+  /* Hero */
+  .hero { padding: 64px 0 42px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--amber); background: var(--amber-dim); border: 1px solid rgba(232,184,109,0.3);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(28px, 4.4vw, 44px);
+    line-height: 1.22; letter-spacing: -0.02em; font-weight: 800;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #ffffff 30%, #e8b86d 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-lead { font-size: 17px; color: #c8cedd; max-width: 780px; margin-bottom: 28px; }
+  .zpd-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+  }
+  .zpd-item-label { font-size: 12px; color: var(--amber); font-weight: 600; margin-bottom: 4px; }
+  .zpd-item-text { font-size: 13.5px; color: var(--muted); }
+
+  /* Sections */
+  section { margin-top: 56px; }
+  .section-tag {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--cyan);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  h2 { font-size: 26px; font-weight: 750; margin-bottom: 16px; color: #fff; letter-spacing: -0.01em; }
+  p { margin-bottom: 14px; color: #cfd5e4; font-size: 15.5px; }
+  .callout {
+    border-left: 3px solid var(--amber);
+    background: linear-gradient(90deg, rgba(232,184,109,0.1), transparent);
+    padding: 16px 20px; border-radius: 0 12px 12px 0; margin: 20px 0;
+    font-size: 15px; color: #f6e7cb;
+  }
+  .lab-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    margin: 24px 0;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.32);
+  }
+  .lab-header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .lab-title { font-size: 16px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .lab-badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: var(--cyan-dim); color: var(--cyan); font-weight: 600; }
+
+  /* Lab 1: Processing Fluency */
+  .fluency-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 780px) { .fluency-grid { grid-template-columns: 1fr; } }
+  .poster-stage {
+    position: relative; height: 290px; border-radius: 14px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; padding: 24px; transition: all 0.25s ease;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .poster-dish {
+    width: 116px; height: 116px; border-radius: 50%; margin-bottom: 14px;
+    background: radial-gradient(circle at 35% 30%, #f5d393 0%, #9b5c22 48%, #2a170a 100%);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+    transition: all 0.25s ease;
+  }
+  .poster-name { font-size: 22px; font-weight: 700; letter-spacing: 0.08em; transition: all 0.25s ease; }
+  .poster-sub { font-size: 13px; margin-top: 6px; transition: all 0.25s ease; }
+  .noise-layer {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0 4px, transparent 4px 10px),
+                      repeating-linear-gradient(-45deg, rgba(255,90,90,0.1) 0 3px, transparent 3px 9px);
+    transition: opacity 0.25s ease;
+  }
+  .meter-row { margin-bottom: 14px; }
+  .meter-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .meter-bar { height: 8px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background 0.25s ease; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--amber); cursor: pointer; height: 6px;
+  }
+  .flow-chain {
+    margin-top: 16px; padding: 12px 14px; border-radius: 10px;
+    background: rgba(255,255,255,0.03); border: 1px dashed rgba(232,184,109,0.3);
+    font-size: 13px; color: #dbe1ef;
+  }
+
+  /* Lab 2: Wundt Curve */
+  .wundt-grid { display: grid; grid-template-columns: 1.3fr 0.9fr; gap: 24px; align-items: stretch; }
+  @media (max-width: 820px) { .wundt-grid { grid-template-columns: 1fr; } }
+  .canvas-box {
+    background: #0e1017; border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  canvas { width: 100%; display: block; border-radius: 8px; }
+  .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .btn {
+    background: var(--surface-2); color: #e2e6f0; border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s ease;
+  }
+  .btn:hover { border-color: var(--amber); color: #fff; }
+  .btn.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+  .visual-sim {
+    border-radius: 14px; padding: 20px; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between; min-height: 270px;
+    border: 1px solid var(--border); transition: all 0.3s ease;
+  }
+  .sim-plate {
+    width: 120px; height: 120px; border-radius: 50%; margin: 14px auto;
+    position: relative; transition: all 0.35s ease;
+  }
+  .sim-status {
+    font-size: 13px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(0,0,0,0.45); backdrop-filter: blur(6px);
+  }
+
+  /* Lab 3: Predictive Processing */
+  .mode-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .audio-bar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    margin-top: 14px; padding: 12px 16px; border-radius: 12px;
+    background: rgba(86,204,242,0.08); border: 1px solid rgba(86,204,242,0.25);
+  }
+  .btn-cyan {
+    background: rgba(86,204,242,0.16); border-color: rgba(86,204,242,0.45); color: #bfefff;
+  }
+  .btn-cyan:hover { background: rgba(86,204,242,0.28); color: #fff; }
+
+  /* Cross-disciplinary cards */
+  .tri-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 20px 0; }
+  .mini-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+  }
+  .mini-card h3 { font-size: 16px; color: var(--amber); margin-bottom: 8px; }
+  .mini-card p { font-size: 14px; color: var(--muted); margin: 0; }
+
+  /* Quiz */
+  .quiz-q {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px; margin-bottom: 18px;
+  }
+  .quiz-q h3 { font-size: 16px; color: #fff; margin-bottom: 12px; }
+  .opt-label {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-bottom: 8px;
+    border-radius: 10px; border: 1px solid var(--border); cursor: pointer; font-size: 14px; color: #d7dceb;
+    transition: all 0.15s ease;
+  }
+  .opt-label:hover { border-color: rgba(232,184,109,0.5); background: rgba(255,255,255,0.03); }
+  .opt-label input { margin-top: 4px; accent-color: var(--amber); }
+  .feedback { margin-top: 10px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; }
+  .feedback.ok { display: block; background: rgba(76,217,139,0.12); border: 1px solid rgba(76,217,139,0.4); color: #bdf5d4; }
+  .feedback.err { display: block; background: rgba(240,106,106,0.12); border: 1px solid rgba(240,106,106,0.4); color: #ffc7c7; }
+  .score-box {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    margin-top: 18px; padding: 16px 20px; border-radius: 12px;
+    background: rgba(232,184,109,0.1); border: 1px solid rgba(232,184,109,0.35);
+  }
+
+  /* References */
+  .ref-list { list-style: none; display: grid; gap: 12px; }
+  .ref-list li {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+    font-size: 14px; color: #cdd3e2;
+  }
+  .ref-list a { color: var(--cyan); text-decoration: none; word-break: break-all; }
+  .ref-list a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="./index.html">← ZPD 认知拓展档案馆 · Day 01</a>
+    <div class="nav-links">
+      <a href="#sec-fluency">1. 加工流畅性</a>
+      <a href="#sec-wundt">2. 冯特曲线 × MAYA</a>
+      <a href="#sec-predictive">3. 预测误差消解</a>
+      <a href="#sec-quiz">理解力检验</a>
+      <a href="#sec-refs">学术来源</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container">
+  <header class="hero">
+    <div class="eyebrow">Vygotsky ZPD · 2026-12-23 · 难度 Lv.3</div>
+    <h1>为什么「一眼看懂」和「太前卫」都会被划走？<br/>从加工流畅性到预测误差的审美经济学</h1>
+    <p class="hero-lead">
+      你每天都在和商业视觉、品牌高级感、内容停留率打交道。今天我们把你的实战直觉向下推一层，用<strong>实验美学</strong>与<strong>计算神经科学</strong>的交互实验，亲手摸清大脑产生「高级感」与「多巴胺奖赏」的底层算法。
+    </p>
+    <div class="zpd-strip">
+      <div>
+        <div class="zpd-item-label">你的已知区（Comfort Zone）</div>
+        <div class="zpd-item-text">高端餐饮/珠宝视觉审美、布光构图直觉、公私域爆款内容与 AI 视觉工作流</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">本期最近发展区（ZPD）</div>
+        <div class="zpd-item-text">Processing Fluency 归因偏差 → Wundt 倒 U 曲线与 MAYA 原则 → Predictive Processing 预测误差消解斜率</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">探索方式</div>
+        <div class="zpd-item-text">拖动 3 个交互实验台 + 播放和声听觉类比 + 完成文末 3 道原理检验题</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1 -->
+  <section id="sec-fluency">
+    <div class="section-tag">Layer 01 · 认知心理学与行为经济学</div>
+    <h2>一、加工流畅性（Processing Fluency）：大脑为什么会「张冠李戴」？</h2>
+    <p>
+      2004 年，Reber、Schwarz 与 Winkielman 提出了一个极具解释力的机制：大脑处理视觉信息越省力，神经系统就会释放一种微弱的<strong>正向情绪信号</strong>。但大脑不会诚实地说「我喜欢它是因为我看懂它很省力」，而是会发生<strong>归因偏差（Misattribution）</strong>——把主观的省力感，直接错判成对象本身的「美感、可信度与高价值」。
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">🧪 实验台 1：加工流畅性与估值归因模拟器</div>
+        <span class="lab-badge">拖动滑块实时体验</span>
+      </div>
+      <div class="fluency-grid">
+        <div class="poster-stage" id="fluency-poster">
+          <div class="noise-layer" id="fluency-noise"></div>
+          <div class="poster-dish" id="fluency-dish"></div>
+          <div class="poster-name" id="fluency-name">黑松露慢煮鲍鱼</div>
+          <div class="poster-sub" id="fluency-sub">御粤轩 · 冬季主厨赏味菜单</div>
+        </div>
+        <div>
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>视觉秩序与清晰度（控制变量）</span>
+              <strong id="fluency-val-text" style="color:var(--amber)">82%</strong>
+            </div>
+            <input type="range" id="fluency-slider" min="10" max="100" value="82" />
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label"><span>大脑视觉解码耗时</span><span id="fluency-ms">190 ms</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-ms" style="width:24%; background:var(--cyan);"></div></div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label"><span>主观加工流畅度（正向微情绪）</span><span id="fluency-score">82 / 100</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-fluency" style="width:82%; background:var(--green);"></div></div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label"><span>大脑误归因的「品牌可信度与溢价感」</span><span id="fluency-price">¥ 398 心理估值</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-value" style="width:80%; background:var(--amber);"></div></div>
+          </div>
+
+          <div class="flow-chain" id="fluency-chain">
+            <strong>归因链路：</strong>高对比、干净留白 → 视觉解码极省力 → 产生微弱愉悦信号 → 大脑误归因：「这道菜一定很讲究、值高价」。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>反问时刻：</strong>如果「越省力 = 越高级」，那纯白底证件照和完全对称的 AI 批量糖水图应该最迷人——为什么它们反而让人觉得廉价、无聊？因为加工流畅性只解释了<strong>「为什么不能乱」</strong>，没解释<strong>「为什么不能平庸」</strong>。
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section id="sec-wundt">
+    <div class="section-tag">Layer 02 · 实验美学与工业设计</div>
+    <h2>二、冯特曲线（Wundt Curve）× MAYA 原则：审美是一条倒 U 型曲线</h2>
+    <p>
+      心理学家 Daniel Berlyne 指出，人对刺激的愉悦度（Hedonic Value）与刺激的<strong>唤醒潜能（Arousal Potential）</strong>——由新奇性、复杂度、不确定性、反差共同驱动——呈<strong>倒 U 型曲线</strong>。工业设计大师 Raymond Loewy 将曲线顶点总结为 <strong>MAYA 原则（Most Advanced Yet Acceptable）</strong>，并由 Hekkert 等人（2003）实验证实：只有在守住「典型性」的前提下最大化「新奇性」，审美偏好才达到峰值。
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">🧪 实验台 2：冯特曲线 × MAYA 原则实时模拟器</div>
+        <span class="lab-badge">点击预设或拖动双变量</span>
+      </div>
+
+      <div class="preset-row">
+        <button class="btn" data-preset="ai-template">预设 A：AI 纯白底模板图（左侧低唤醒）</button>
+        <button class="btn active" data-preset="maya-peak">预设 B：暗调高光大片（MAYA 顶点）</button>
+        <button class="btn" data-preset="avant-garde">预设 C：先锋抽象拼贴（右侧高唤醒）</button>
+      </div>
+
+      <div class="wundt-grid">
+        <div class="canvas-box">
+          <canvas id="wundt-canvas" width="540" height="270"></canvas>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px;">
+            <div>
+              <div class="meter-label"><span>典型性 / 熟悉度 (Typicality)</span><strong id="typ-val">72</strong></div>
+              <input type="range" id="typ-slider" min="5" max="100" value="72" />
+            </div>
+            <div>
+              <div class="meter-label"><span>新奇性 / 视觉张力 (Novelty)</span><strong id="nov-val">68</strong></div>
+              <input type="range" id="nov-slider" min="5" max="100" value="68" />
+            </div>
+          </div>
+        </div>
+
+        <div class="visual-sim" id="sim-stage">
+          <div style="display:flex; justify-content:space-between; font-size:12px; opacity:0.85;">
+            <span id="sim-zone-tag">MAYA 最优唤醒区</span>
+            <span id="sim-hedonic">愉悦度：94 / 100</span>
+          </div>
+          <div class="sim-plate" id="sim-plate"></div>
+          <div class="sim-status" id="sim-desc">
+            <strong>诊断：</strong>暗调留白制造适度悬念，但餐盘与菜品轮廓保持高典型性，大脑在 0.3 秒内完成高级感解码。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section id="sec-predictive">
+    <div class="section-tag">Layer 03 · 计算神经科学（核心跃迁）</div>
+    <h2>三、预测加工理论：快感不来自「零误差」，而来自「误差骤降的斜率」</h2>
+    <p>
+      2011 年，Van de Cruys 与 Wagemans 将<strong>预测加工理论（Predictive Processing）</strong>引入视觉美学：大脑是一台不断预测下一秒会看到什么、并试图最小化<strong>预测误差（Prediction Error）</strong>的贝叶斯推理机。
+    </p>
+    <p>
+      真正触发多巴胺奖赏与「高级感」的，<strong>不是静态的零误差，而是大脑在遭遇一个短暂、可控的预测误差后，靠自己迅速消解它、重建秩序的那一瞬间</strong>——也就是误差曲线从波峰骤降到波谷的<strong>负斜率（Prediction Error Reduction）</strong>。
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">🧪 实验台 3：预测误差消解斜率（视觉 + 听觉跨学科演示）</div>
+        <span class="lab-badge">实时动画 + Web Audio</span>
+      </div>
+
+      <div class="mode-tabs">
+        <button class="btn" data-pmode="flat">模式 A：零误差（纯流畅白棚）</button>
+        <button class="btn active" data-pmode="resolve">模式 B：可控误差 → 瞬间消解（高级感峰值）</button>
+        <button class="btn" data-pmode="chaos">模式 C：高误差无法消解（认知过载）</button>
+      </div>
+
+      <div class="canvas-box">
+        <canvas id="pred-canvas" width="880" height="260"></canvas>
+      </div>
+
+      <div class="audio-bar">
+        <div style="font-size:13.5px; color:#d7e8f0;" id="pred-explain">
+          <strong>模式 B 解析：</strong>0–450ms 暗调光影或反常识开头制造轻微预测误差（橙线抬升）；450–850ms 大脑瞬间识别材质与逻辑，误差骤降，触发<strong>绿色多巴胺奖赏脉冲</strong>！
+        </div>
+        <button class="btn btn-cyan" id="play-chord-btn">🔊 听觉类比：播放当前模式和声</button>
+      </div>
+    </div>
+
+    <div class="tri-grid">
+      <div class="mini-card">
+        <h3>🎵 音乐学同构：离调 → 解决</h3>
+        <p>全是和谐大三和弦会迅速听腻（零误差）；全是无调性噪音会烦躁（高误差）；先给属七和弦悬念再落回主和弦，误差骤降带来起鸡皮疙瘩的爽感。</p>
+      </div>
+      <div class="mini-card">
+        <h3>📸 商业摄影同构：暗调 × 精准高光</h3>
+        <p>大白棚把信息摊平，零悬念；暗调阴影制造轻微不确定性，而精准侧光勾勒出油光与器皿边缘，让大脑瞬间完成「秩序重建」——这就是高级感。</p>
+      </div>
+      <div class="mini-card">
+        <h3>📐 信息论同构：自由能原理</h3>
+        <p>Yanagisawa（2021）用自由能模型证明，审美情绪潜能本质上是信息增益（新奇/复杂熵）与贝叶斯更新成本之间的最优点。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="sec-quiz">
+    <div class="section-tag">Mastery Check · 理解力检验</div>
+    <h2>四、3 道核心原理检验题（非开放性）</h2>
+    <p>完成下方 3 题可即时核验掌握程度；点击「复制答题摘要」发给我，我会在 <code>learning_log.json</code> 中记录你的成绩并动态调整明天的难度。</p>
+
+    <div class="lab-card">
+      <div class="quiz-q" data-q="1">
+        <h3>1. 机制辨析：根据 Van de Cruys &amp; Wagemans（2011）的预测加工审美模型，以下哪一种状态最能触发强烈的审美奖赏？</h3>
+        <label class="opt-label"><input type="radio" name="q1" value="A" /> A. 画面极度对称熟悉，从第一眼开始预测误差就始终为 0</label>
+        <label class="opt-label"><input type="radio" name="q1" value="B" /> B. 画面充满随机噪点与冲突元素，让大脑长时间处于高预测误差状态</label>
+        <label class="opt-label"><input type="radio" name="q1" value="C" /> C. 画面先制造一个适度、可控的预测误差，随后大脑在短时间内成功消解误差、恢复秩序</label>
+        <label class="opt-label"><input type="radio" name="q1" value="D" /> D. 画面完全依赖主观文化记忆，与大脑的预测误差变化无关</label>
+        <div class="feedback" id="fb-1"></div>
+      </div>
+
+      <div class="quiz-q" data-q="2">
+        <h3>2. 模型诊断：某高端餐饮品牌把菜品图全部换成「无阴影、居中对称的纯白底 AI 模板图」，结果点击率和停留时长双双下滑。按冯特曲线与 MAYA 原则，它掉进了哪一侧？具体是哪两个变量失衡？</h3>
+        <label class="opt-label"><input type="radio" name="q2" value="A" /> A. 右侧高唤醒区；新奇性过高而典型性过低，导致认知过载</label>
+        <label class="opt-label"><input type="radio" name="q2" value="B" /> B. 左侧低唤醒区；典型性/流畅性过高而新奇性/唤醒潜能过低，导致零信息增益与无聊</label>
+        <label class="opt-label"><input type="radio" name="q2" value="C" /> C. 曲线顶点 MAYA 区；只是因为消费者不喜欢 AI 品牌</label>
+        <label class="opt-label"><input type="radio" name="q2" value="D" /> D. 右侧高唤醒区；纯白底色造成了过高的视觉复杂度</label>
+        <div class="feedback" id="fb-2"></div>
+      </div>
+
+      <div class="quiz-q" data-q="3">
+        <h3>3. 因果归因：在 Reber 等人（2004）的「加工流畅性」理论中，为什么「排版清爽、字号清晰」会让读者觉得品牌「更专业、更可信」？</h3>
+        <label class="opt-label"><input type="radio" name="q3" value="A" /> A. 读者理性计算了设计师的工时成本，推断品牌很有钱</label>
+        <label class="opt-label"><input type="radio" name="q3" value="B" /> B. 归因偏差（Misattribution）：大脑把「自己解码信息时的主观省力感/正向微情绪」错误地归因成了「品牌对象本身的品质与可信度」</label>
+        <label class="opt-label"><input type="radio" name="q3" value="C" /> C. 清晰字号制造了高预测误差，迫使大脑深度思考</label>
+        <label class="opt-label"><input type="radio" name="q3" value="D" /> D. 这是纯粹的从众效应，与认知加工速度无关</label>
+        <div class="feedback" id="fb-3"></div>
+      </div>
+
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <button class="btn active" id="submit-quiz">提交并核验答案</button>
+        <button class="btn" id="copy-quiz">复制答题结果发给 AI 导师</button>
+      </div>
+      <div class="score-box" id="score-box" style="display:none;">
+        <div id="score-text" style="font-weight:700; color:var(--amber);"></div>
+        <div id="copy-hint" style="font-size:13px; color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REFERENCES -->
+  <section id="sec-refs">
+    <div class="section-tag">Verified Sources · 可核实参考来源</div>
+    <h2>五、学术文献与直达链接</h2>
+    <ul class="ref-list">
+      <li>
+        <strong>Reber, R., Schwarz, N., &amp; Winkielman, P. (2004).</strong> <em>Processing Fluency and Aesthetic Pleasure: Is Beauty in the Perceiver's Processing Experience?</em> Personality and Social Psychology Review, 8(4), 364–382.<br/>
+        DOI: <a href="https://doi.org/10.1207/s15327957pspr0804_3" target="_blank">https://doi.org/10.1207/s15327957pspr0804_3</a> ·
+        PubMed: <a href="https://pubmed.ncbi.nlm.nih.gov/15582859/" target="_blank">https://pubmed.ncbi.nlm.nih.gov/15582859/</a>
+      </li>
+      <li>
+        <strong>Hekkert, P., Snelders, D., &amp; van Wieringen, P. C. W. (2003).</strong> <em>"Most advanced, yet acceptable": Typicality and novelty as joint predictors of aesthetic preference in industrial design.</em> British Journal of Psychology, 94(1), 111–124.<br/>
+        DOI: <a href="https://doi.org/10.1348/000712603762842147" target="_blank">https://doi.org/10.1348/000712603762842147</a>
+      </li>
+      <li>
+        <strong>Van de Cruys, S., &amp; Wagemans, J. (2011).</strong> <em>Putting reward in art: A tentative prediction error account of visual art.</em> i-Perception, 2(9), 1035–1062.<br/>
+        PMC 全文: <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3485793/" target="_blank">https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3485793/</a>
+      </li>
+      <li>
+        <strong>Marin, M. M., Lampatz, A., Wandl, M., &amp; Leder, H. (2016).</strong> <em>Berlyne Revisited: Evidence for the Multifaceted Nature of Hedonic Tone in the Appreciation of Paintings and Music.</em> Frontiers in Human Neuroscience, 10, 536.<br/>
+        开放全文: <a href="https://www.frontiersin.org/articles/10.3389/fnhum.2016.00536/full" target="_blank">https://www.frontiersin.org/articles/10.3389/fnhum.2016.00536/full</a>
+      </li>
+      <li>
+        <strong>Yanagisawa, H. (2021).</strong> <em>Free-Energy Model of Emotion Potential: Modeling Arousal Potential as Information Content Induced by Complexity and Novelty.</em> Frontiers in Computational Neuroscience.<br/>
+        PMC 全文: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8602693/" target="_blank">https://pmc.ncbi.nlm.nih.gov/articles/PMC8602693/</a>
+      </li>
+    </ul>
+  </section>
+</main>
+
+<script>
+// ========== LAB 1: Processing Fluency ==========
+const fSlider = document.getElementById('fluency-slider');
+const fPoster = document.getElementById('fluency-poster');
+const fNoise = document.getElementById('fluency-noise');
+const fDish = document.getElementById('fluency-dish');
+const fName = document.getElementById('fluency-name');
+const fSub = document.getElementById('fluency-sub');
+const fValText = document.getElementById('fluency-val-text');
+const fMs = document.getElementById('fluency-ms');
+const fScore = document.getElementById('fluency-score');
+const fPrice = document.getElementById('fluency-price');
+const barMs = document.getElementById('bar-ms');
+const barFluency = document.getElementById('bar-fluency');
+const barValue = document.getElementById('bar-value');
+const fChain = document.getElementById('fluency-chain');
+
+function updateFluency() {
+  const v = Number(fSlider.value); // 10..100
+  const friction = (100 - v) / 90; // 0..1
+  fValText.textContent = v + '%';
+
+  // Visual poster degradation vs clarity
+  const bgLum = Math.round(14 + friction * 38);
+  fPoster.style.background = `radial-gradient(circle at 50% 35%, hsl(32, ${Math.round(35 - friction*25)}%, ${bgLum+8}%), hsl(230, 18%, ${bgLum}%))`;
+  fNoise.style.opacity = (friction * 0.9).toFixed(2);
+  fDish.style.filter = `blur(${(friction * 3.2).toFixed(1)}px) saturate(${(1.15 - friction * 0.55).toFixed(2)})`;
+  fName.style.color = friction > 0.5 ? `rgba(195,188,175,${(0.95 - friction*0.45).toFixed(2)})` : '#f8ecd4';
+  fName.style.letterSpacing = (0.12 - friction * 0.14).toFixed(2) + 'em';
+  fName.style.transform = `skewX(${(friction * -12).toFixed(1)}deg)`;
+  fSub.style.color = `rgba(210,210,220,${(0.85 - friction * 0.48).toFixed(2)})`;
+
+  const ms = Math.round(140 + friction * 620);
+  const price = Math.round(98 + (v / 100) * 380);
+  fMs.textContent = ms + ' ms';
+  fScore.textContent = v + ' / 100';
+  fPrice.textContent = '¥ ' + price + ' 心理估值';
+
+  barMs.style.width = Math.min(100, Math.round((ms / 780) * 100)) + '%';
+  barMs.style.background = friction > 0.55 ? 'var(--coral)' : 'var(--cyan)';
+  barFluency.style.width = v + '%';
+  barValue.style.width = Math.round(((price - 80) / 400) * 100) + '%';
+
+  if (v >= 72) {
+    fChain.innerHTML = '<strong>归因链路：</strong>高对比、干净留白 → 视觉解码极省力 → 释放正向微情绪 → 大脑误归因：「这道菜讲究、专业、值高价」。';
+  } else if (v >= 42) {
+    fChain.innerHTML = '<strong>归因链路：</strong>对比度下降、轻微干扰 → 视觉解码出现摩擦 → 正向情绪减弱 → 心理估值回落至普通餐馆水平。';
+  } else {
+    fChain.innerHTML = '<strong>归因链路：</strong>背景杂乱、文字难辨 → 认知耗能飙升 → 产生隐性烦躁 → 大脑误归因：「这店不靠谱 / 廉价」，直接划走。';
+  }
+}
+fSlider.addEventListener('input', updateFluency);
+updateFluency();
+
+// ========== LAB 2: Wundt Curve × MAYA ==========
+const wCanvas = document.getElementById('wundt-canvas');
+const wCtx = wCanvas.getContext('2d');
+const typSlider = document.getElementById('typ-slider');
+const novSlider = document.getElementById('nov-slider');
+const typVal = document.getElementById('typ-val');
+const novVal = document.getElementById('nov-val');
+const simStage = document.getElementById('sim-stage');
+const simPlate = document.getElementById('sim-plate');
+const simZoneTag = document.getElementById('sim-zone-tag');
+const simHedonic = document.getElementById('sim-hedonic');
+const simDesc = document.getElementById('sim-desc');
+
+function wundtHedonic(arousal) {
+  // arousal in [0, 1], peak around 0.58
+  const mu = 0.58;
+  const sigma = 0.21;
+  const g = Math.exp(-0.5 * Math.pow((arousal - mu) / sigma, 2));
+  const penalty = arousal > 0.78 ? (arousal - 0.78) * 1.4 : 0;
+  return Math.max(0.05, Math.min(1, g * 0.96 - penalty));
+}
+
+function drawWundt() {
+  const typ = Number(typSlider.value);
+  const nov = Number(novSlider.value);
+  typVal.textContent = typ;
+  novVal.textContent = nov;
+
+  // Arousal potential rises with novelty and falls with typicality
+  const arousal = Math.max(0.05, Math.min(0.96, (nov * 0.72 + (100 - typ) * 0.28) / 100));
+  const hedonic = wundtHedonic(arousal);
+  const hScore = Math.round(hedonic * 100);
+
+  const W = wCanvas.width, H = wCanvas.height;
+  wCtx.clearRect(0, 0, W, H);
+
+  const padL = 46, padR = 24, padT = 26, padB = 38;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  // Background zone bands
+  wCtx.fillStyle = 'rgba(150,157,176,0.06)';
+  wCtx.fillRect(padL, padT, plotW * 0.36, plotH);
+  wCtx.fillStyle = 'rgba(232,184,109,0.11)';
+  wCtx.fillRect(padL + plotW * 0.36, padT, plotW * 0.38, plotH);
+  wCtx.fillStyle = 'rgba(240,106,106,0.08)';
+  wCtx.fillRect(padL + plotW * 0.74, padT, plotW * 0.26, plotH);
+
+  // Zone labels
+  wCtx.font = '11px -apple-system, sans-serif';
+  wCtx.fillStyle = '#969db0';
+  wCtx.fillText('低唤醒 · 无聊区', padL + 10, padT + 16);
+  wCtx.fillStyle = '#e8b86d';
+  wCtx.fillText('MAYA 最优唤醒区', padL + plotW * 0.43, padT + 16);
+  wCtx.fillStyle = '#f06a6a';
+  wCtx.fillText('高唤醒 · 过载区', padL + plotW * 0.76, padT + 16);
+
+  // Axes
+  wCtx.strokeStyle = 'rgba(255,255,255,0.18)';
+  wCtx.lineWidth = 1;
+  wCtx.beginPath();
+  wCtx.moveTo(padL, padT);
+  wCtx.lineTo(padL, padT + plotH);
+  wCtx.lineTo(padL + plotW, padT + plotH);
+  wCtx.stroke();
+
+  wCtx.fillStyle = '#969db0';
+  wCtx.fillText('愉悦度', 6, padT + 10);
+  wCtx.fillText('唤醒潜能（新奇性 / 复杂度 / 冲突感）→', padL + plotW * 0.28, H - 10);
+
+  // Curve
+  wCtx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const a = i / 100;
+    const h = wundtHedonic(a);
+    const x = padL + a * plotW;
+    const y = padT + plotH - h * plotH * 0.88;
+    if (i === 0) wCtx.moveTo(x, y);
+    else wCtx.lineTo(x, y);
+  }
+  const grad = wCtx.createLinearGradient(padL, 0, padL + plotW, 0);
+  grad.addColorStop(0, '#7f879c');
+  grad.addColorStop(0.58, '#e8b86d');
+  grad.addColorStop(1, '#f06a6a');
+  wCtx.strokeStyle = grad;
+  wCtx.lineWidth = 3;
+  wCtx.stroke();
+
+  // Current dot
+  const px = padL + arousal * plotW;
+  const py = padT + plotH - hedonic * plotH * 0.88;
+  wCtx.beginPath();
+  wCtx.setLineDash([4, 4]);
+  wCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+  wCtx.moveTo(px, py);
+  wCtx.lineTo(px, padT + plotH);
+  wCtx.stroke();
+  wCtx.setLineDash([]);
+
+  wCtx.beginPath();
+  wCtx.arc(px, py, 8, 0, Math.PI * 2);
+  wCtx.fillStyle = '#fff';
+  wCtx.fill();
+  wCtx.lineWidth = 3;
+  wCtx.strokeStyle = arousal < 0.36 ? '#969db0' : (arousal <= 0.74 ? '#e8b86d' : '#f06a6a');
+  wCtx.stroke();
+
+  // Update visual simulator stage
+  simHedonic.textContent = `愉悦度：${hScore} / 100`;
+  if (arousal < 0.36) {
+    simZoneTag.textContent = '左侧 · 低唤醒无聊区';
+    simStage.style.background = 'linear-gradient(135deg, #d9dde6, #eef0f5)';
+    simStage.style.color = '#333';
+    simPlate.style.background = 'radial-gradient(circle, #c89d6c 55%, #ffffff 56%)';
+    simPlate.style.boxShadow = '0 2px 6px rgba(0,0,0,0.08)';
+    simPlate.style.borderRadius = '50%';
+    simPlate.style.transform = 'rotate(0deg) scale(0.94)';
+    simDesc.style.color = '#fff';
+    simDesc.innerHTML = '<strong>诊断：</strong>典型性极高但零新奇性（白棚/AI模板感）。预测误差从头到尾为 0，大脑觉得「早看过了」，0.3 秒划走。';
+  } else if (arousal <= 0.74) {
+    simZoneTag.textContent = '顶点 · MAYA 最优唤醒区';
+    simStage.style.background = 'radial-gradient(circle at 28% 25%, #342516 0%, #141214 60%, #09090b 100%)';
+    simStage.style.color = '#f6e7cb';
+    simPlate.style.background = 'radial-gradient(circle at 32% 28%, #ffe0a3 0%, #b36a24 38%, #261409 75%, #0d0c0e 100%)';
+    simPlate.style.boxShadow = '18px 22px 42px rgba(0,0,0,0.85), inset 4px 4px 12px rgba(255,220,150,0.35)';
+    simPlate.style.borderRadius = '50%';
+    simPlate.style.transform = 'scale(1.04)';
+    simDesc.style.color = '#f4ebd9';
+    simDesc.innerHTML = '<strong>诊断：</strong>守住「一眼认出菜品」的典型性，叠加暗调侧光与高光反差的新奇张力——精准踩在 MAYA 顶点，停留率最高！';
+  } else {
+    simZoneTag.textContent = '右侧 · 高唤醒过载区';
+    simStage.style.background = 'repeating-conic-gradient(from 15deg, #2d1438 0deg 25deg, #16333f 25deg 50deg, #4b1b1b 50deg 75deg)';
+    simStage.style.color = '#ffd4d4';
+    simPlate.style.background = 'linear-gradient(45deg, #ff3e7f, #39ff14, #00d2ff)';
+    simPlate.style.boxShadow = '-12px 10px 0 #ffea00, 12px -10px 0 #ff0055';
+    simPlate.style.borderRadius = '24% 76% 32% 68% / 64% 28% 72% 36%';
+    simPlate.style.transform = 'rotate(22deg) scale(1.02)';
+    simDesc.style.color = '#ffd6d6';
+    simDesc.innerHTML = '<strong>诊断：</strong>新奇与冲突爆表、典型性崩塌。大脑无法快速识别这是什么菜，认知负荷过载，迅速产生排斥并逃离。';
+  }
+}
+
+typSlider.addEventListener('input', () => { clearPresetActive(); drawWundt(); });
+novSlider.addEventListener('input', () => { clearPresetActive(); drawWundt(); });
+
+const presetBtns = document.querySelectorAll('[data-preset]');
+function clearPresetActive() { presetBtns.forEach(b => b.classList.remove('active')); }
+presetBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    clearPresetActive();
+    btn.classList.add('active');
+    const p = btn.dataset.preset;
+    if (p === 'ai-template') { typSlider.value = 95; novSlider.value = 14; }
+    if (p === 'maya-peak')   { typSlider.value = 72; novSlider.value = 68; }
+    if (p === 'avant-garde') { typSlider.value = 18; novSlider.value = 95; }
+    drawWundt();
+  });
+});
+drawWundt();
+
+// ========== LAB 3: Predictive Processing Animation + Web Audio ==========
+const pCanvas = document.getElementById('pred-canvas');
+const pCtx = pCanvas.getContext('2d');
+const pExplain = document.getElementById('pred-explain');
+const pBtns = document.querySelectorAll('[data-pmode]');
+let pMode = 'resolve';
+let animT = 0;
+
+function errorCurve(t, mode) {
+  // t in [0, 1] representing 0..1500ms
+  if (mode === 'flat') return 0.14 + 0.015 * Math.sin(t * 14);
+  if (mode === 'resolve') {
+    const rise = 0.72 * Math.exp(-Math.pow((t - 0.30) / 0.14, 2));
+    return 0.12 + rise;
+  }
+  // chaos
+  return Math.min(0.92, 0.22 + 0.65 * (1 - Math.exp(-t * 5)) + 0.05 * Math.sin(t * 28));
+}
+
+function rewardCurve(t, mode) {
+  if (mode === 'flat') return 0.08;
+  if (mode === 'resolve') {
+    // Peaks during the steep downward slope (t ~ 0.42..0.58)
+    return 0.08 + 0.86 * Math.exp(-Math.pow((t - 0.48) / 0.10, 2));
+  }
+  return 0.05;
+}
+
+function drawPred() {
+  const W = pCanvas.width, H = pCanvas.height;
+  pCtx.clearRect(0, 0, W, H);
+  const padL = 56, padR = 24, padT = 26, padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  // Grid
+  pCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+  pCtx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH / 4) * i;
+    pCtx.beginPath(); pCtx.moveTo(padL, y); pCtx.lineTo(padL + plotW, y); pCtx.stroke();
+  }
+
+  // Highlight resolution slope zone in resolve mode
+  if (pMode === 'resolve') {
+    pCtx.fillStyle = 'rgba(76,217,139,0.10)';
+    pCtx.fillRect(padL + plotW * 0.34, padT, plotW * 0.28, plotH);
+    pCtx.fillStyle = '#4cd98b';
+    pCtx.font = '12px -apple-system, sans-serif';
+    pCtx.fillText('★ 误差骤降斜率区（多巴胺奖赏峰值）', padL + plotW * 0.35, padT + 18);
+  }
+
+  // Axes labels
+  pCtx.fillStyle = '#969db0';
+  pCtx.font = '12px -apple-system, sans-serif';
+  pCtx.fillText('0 ms', padL, H - 10);
+  pCtx.fillText('500 ms', padL + plotW * 0.33, H - 10);
+  pCtx.fillText('1000 ms', padL + plotW * 0.66, H - 10);
+  pCtx.fillText('1500 ms', padL + plotW - 48, H - 10);
+
+  // Legend
+  pCtx.fillStyle = '#e8b86d'; pCtx.fillRect(padL, 8, 12, 3);
+  pCtx.fillStyle = '#cfd5e4'; pCtx.fillText('预测误差 E(t)', padL + 18, 14);
+  pCtx.fillStyle = '#4cd98b'; pCtx.fillRect(padL + 120, 8, 12, 3);
+  pCtx.fillStyle = '#cfd5e4'; pCtx.fillText('审美奖赏 / 多巴胺 R(t)', padL + 138, 14);
+
+  const progress = (animT % 180) / 180; // 0..1 loop
+
+  // Draw Error curve
+  pCtx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const t = i / 120;
+    if (t > progress) break;
+    const x = padL + t * plotW;
+    const y = padT + plotH - errorCurve(t, pMode) * plotH * 0.9;
+    if (i === 0) pCtx.moveTo(x, y); else pCtx.lineTo(x, y);
+  }
+  pCtx.strokeStyle = '#e8b86d';
+  pCtx.lineWidth = 3;
+  pCtx.stroke();
+
+  // Draw Reward curve
+  pCtx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const t = i / 120;
+    if (t > progress) break;
+    const x = padL + t * plotW;
+    const y = padT + plotH - rewardCurve(t, pMode) * plotH * 0.9;
+    if (i === 0) pCtx.moveTo(x, y); else pCtx.lineTo(x, y);
+  }
+  pCtx.strokeStyle = '#4cd98b';
+  pCtx.lineWidth = 3;
+  pCtx.stroke();
+
+  // Playhead dot
+  const cx = padL + progress * plotW;
+  const ey = padT + plotH - errorCurve(progress, pMode) * plotH * 0.9;
+  const ry = padT + plotH - rewardCurve(progress, pMode) * plotH * 0.9;
+  pCtx.fillStyle = '#e8b86d'; pCtx.beginPath(); pCtx.arc(cx, ey, 5, 0, Math.PI*2); pCtx.fill();
+  pCtx.fillStyle = '#4cd98b'; pCtx.beginPath(); pCtx.arc(cx, ry, 5, 0, Math.PI*2); pCtx.fill();
+
+  animT += 0.9;
+  requestAnimationFrame(drawPred);
+}
+requestAnimationFrame(drawPred);
+
+pBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    pBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    pMode = btn.dataset.pmode;
+    animT = 0;
+    if (pMode === 'flat') {
+      pExplain.innerHTML = '<strong>模式 A 解析：</strong>全程零预测误差，虽然极度流畅，但没有任何误差消解斜率，多巴胺几乎为一条死直线 → 无聊划走。';
+    } else if (pMode === 'resolve') {
+      pExplain.innerHTML = '<strong>模式 B 解析：</strong>0–450ms 暗调光影或反常识开头制造轻微预测误差（橙线抬升）；450–850ms 大脑瞬间识别材质与逻辑，误差骤降，触发<strong>绿色多巴胺奖赏脉冲</strong>！';
+    } else {
+      pExplain.innerHTML = '<strong>模式 C 解析：</strong>预测误差飙升后居高不下，大脑无法在短时间内建立秩序，多巴胺奖赏归零，转而触发认知排斥。';
+    }
+  });
+});
+
+// Web Audio API harmonic analogy
+let audioCtx = null;
+function playChord(freqs, startOffset, duration, gainVal = 0.08) {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const now = audioCtx.currentTime + startOffset;
+  freqs.forEach(f => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(gainVal, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + duration + 0.05);
+  });
+}
+
+document.getElementById('play-chord-btn').addEventListener('click', () => {
+  if (pMode === 'flat') {
+    // Repetitive C major
+    playChord([261.63, 329.63, 392.00], 0, 0.7);
+    playChord([261.63, 329.63, 392.00], 0.75, 0.8);
+  } else if (pMode === 'resolve') {
+    // Tension G7(b9) -> Resolution Cmaj7
+    playChord([196.00, 246.94, 349.23, 415.30], 0, 0.95, 0.075);
+    playChord([261.63, 329.63, 392.00, 493.88], 0.92, 1.35, 0.09);
+  } else {
+    // Unresolved harsh cluster
+    playChord([261.63, 277.18, 311.13, 369.99, 466.16], 0, 1.3, 0.06);
+  }
+});
+
+// ========== QUIZ ==========
+const answers = {
+  q1: {
+    right: 'C',
+    ok: '✅ 正确！Van de Cruys & Wagemans (2011) 的核心洞见正是：审美快感不是静态的零误差，而是「先制造可控误差 → 再迅速消解误差」的动态斜率。',
+    err: '❌ 再想想：零误差（A）只会让人无聊，持续高误差（B）让人焦虑逃离。正确答案是 C：短暂可控误差被迅速消解的动态过程。'
+  },
+  q2: {
+    right: 'B',
+    ok: '✅ 正确！纯白底 AI 模板图典型性/流畅性拉满，但新奇性与唤醒潜能接近 0，掉进了冯特曲线左侧的「低唤醒无聊区」。',
+    err: '❌ 方向反了：纯白底对称模板不是太复杂，而是太熟悉、太套路，掉进了冯特曲线左侧的低唤醒区（B）。'
+  },
+  q3: {
+    right: 'B',
+    ok: '✅ 正确！这就是 Reber 等人 (2004) 揭示的归因偏差（Misattribution）：大脑把主观加工的省力感/正向微情绪，错归因给了品牌对象本身的品质。',
+    err: '❌ 核心机制是 B：大脑发生了归因偏差，把「自己读起来很省力」的主观愉悦感，错当成了「品牌很专业、可信」。'
+  }
+};
+
+let lastSummary = '';
+document.getElementById('submit-quiz').addEventListener('click', () => {
+  let score = 0;
+  const picks = [];
+  ['q1','q2','q3'].forEach((k, idx) => {
+    const sel = document.querySelector(`input[name="${k}"]:checked`);
+    const fb = document.getElementById(`fb-${idx+1}`);
+    const val = sel ? sel.value : '未作答';
+    picks.push(`Q${idx+1}:${val}`);
+    if (val === answers[k].right) {
+      score++;
+      fb.className = 'feedback ok';
+      fb.textContent = answers[k].ok;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = answers[k].err;
+    }
+  });
+  const box = document.getElementById('score-box');
+  box.style.display = 'flex';
+  document.getElementById('score-text').textContent = `本次得分：${score} / 3`;
+  lastSummary = `【ZPD Day 01 答题反馈】得分 ${score}/3（${picks.join('，')}）。请帮我更新 learning_log.json 并据此调整明天的认知难度。`;
+  document.getElementById('copy-hint').textContent = score === 3
+    ? '完美掌握！明天可以将难度提升至 Lv.4（更深一层的跨学科机制）。'
+    : '建议再拖动上方对应实验台复盘一下，巩固机制后再进入明天主题。';
+});
+
+document.getElementById('copy-quiz').addEventListener('click', async () => {
+  if (!lastSummary) {
+    alert('请先点击「提交并核验答案」哦！');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(lastSummary);
+    document.getElementById('copy-hint').textContent = '已复制到剪贴板！直接粘贴发给 AI 即可同步学习记录。';
+  } catch (e) {
+    prompt('复制下方文本发给 AI：', lastSummary);
+  }
+});
+</script>
+</body>
+</html>

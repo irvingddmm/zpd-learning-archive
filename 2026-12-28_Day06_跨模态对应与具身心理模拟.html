@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Day 06 · 跨模态对应与具身心理模拟：为什么看一张图就能「尝出」酥脆与溢价？</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #14161e;
+    --surface-2: #1c1f2b;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #eef1f7;
+    --muted: #969db0;
+    --amber: #e8b86d;
+    --amber-dim: rgba(232, 184, 109, 0.14);
+    --cyan: #56ccf2;
+    --cyan-dim: rgba(86, 204, 242, 0.12);
+    --coral: #f06a6a;
+    --coral-dim: rgba(240, 106, 106, 0.14);
+    --green: #4cd98b;
+    --green-dim: rgba(76, 217, 139, 0.14);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167, 139, 250, 0.14);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(circle at 14% 0%, rgba(232,184,109,0.09), transparent 44%),
+                radial-gradient(circle at 86% 18%, rgba(86,204,242,0.08), transparent 42%),
+                var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    padding-bottom: 96px;
+  }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 12, 16, 0.86);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1080px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 14px; }
+  .back-link {
+    font-size: 12.5px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+    transition: all 0.2s;
+  }
+  .back-link:hover { color: #fff; border-color: rgba(255,255,255,0.28); }
+  .brand { font-size: 13px; color: var(--amber); font-weight: 600; letter-spacing: 0.05em; text-decoration: none; }
+  .nav-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .nav-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: #fff; }
+
+  /* Hero */
+  .hero { padding: 54px 0 36px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--amber); background: var(--amber-dim); border: 1px solid rgba(232,184,109,0.35);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(26px, 4.0vw, 40px);
+    line-height: 1.25; letter-spacing: -0.02em; font-weight: 800;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #ffffff 18%, #e8b86d 56%, #56ccf2 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-lead { font-size: 16.5px; color: #c8cedd; max-width: 900px; margin-bottom: 28px; }
+  .zpd-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+  }
+  .zpd-item-label { font-size: 12px; color: var(--amber); font-weight: 600; margin-bottom: 4px; }
+  .zpd-item-text { font-size: 13.5px; color: var(--muted); }
+
+  /* Sections */
+  section { margin-top: 58px; }
+  .section-tag {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--cyan);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  h2 { font-size: 25px; font-weight: 750; margin-bottom: 16px; color: #fff; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: #f2f4fa; }
+  p { margin-bottom: 14px; color: #cfd5e4; font-size: 15.5px; }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 5px; font-size: 0.9em; color: #f2d59c;
+  }
+
+  .formula-box {
+    background: #101219; border: 1px solid rgba(232,184,109,0.26); border-radius: 12px;
+    padding: 15px 18px; margin: 16px 0; font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px; color: #fff2da; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+  }
+  .formula-note { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 13px; color: var(--muted); }
+  .callout {
+    border-left: 3px solid var(--amber);
+    background: linear-gradient(90deg, rgba(232,184,109,0.1), transparent);
+    padding: 16px 20px; border-radius: 0 12px 12px 0; margin: 20px 0;
+    font-size: 15px; color: #f6e7cb;
+  }
+
+  .lab-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    margin: 24px 0;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.32);
+  }
+  .lab-header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .lab-title { font-size: 18px; font-weight: 700; color: #fff; }
+  .lab-sub { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+  .pill {
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(86,204,242,0.3);
+    white-space: nowrap;
+  }
+
+  .lab-grid-2 {
+    display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 22px; align-items: start;
+  }
+  @media (max-width: 860px) {
+    .lab-grid-2 { grid-template-columns: 1fr; }
+  }
+
+  canvas {
+    width: 100%; height: auto; display: block;
+    background: #0e1017; border: 1px solid var(--border); border-radius: 14px;
+  }
+
+  .controls { display: grid; gap: 14px; }
+  .ctrl-group {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px;
+  }
+  .ctrl-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 13.5px; font-weight: 600; margin-bottom: 7px; color: #e8ecf5;
+  }
+  .ctrl-val { font-family: "SF Mono", Menlo, monospace; color: var(--amber); font-size: 13px; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--amber); cursor: pointer;
+  }
+
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.btn {
+    background: var(--surface-2); color: #dce2f0; border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s;
+  }
+  button.btn:hover:not(:disabled) { border-color: rgba(255,255,255,0.28); color: #fff; }
+  button.btn.active {
+    background: var(--amber-dim); color: var(--amber); border-color: rgba(232,184,109,0.5);
+  }
+  button.btn.primary {
+    background: linear-gradient(135deg, #e8b86d, #d89b42); color: #121318; border: none;
+  }
+  button.btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+  button.btn.cyan-btn {
+    background: linear-gradient(135deg, #56ccf2, #38a9d6); color: #0b131c; border: none;
+  }
+  button.btn.cyan-btn:hover:not(:disabled) { filter: brightness(1.06); }
+
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px;
+  }
+  .metric-box {
+    background: #0f1118; border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px;
+  }
+  .metric-label { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+  .metric-num { font-family: "SF Mono", Menlo, monospace; font-size: 18px; font-weight: 700; color: #fff; }
+
+  .bar-wrap { margin-top: 8px; height: 7px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background-color 0.25s ease; }
+
+  .verdict-box {
+    margin-top: 14px; padding: 12px 15px; border-radius: 11px;
+    border: 1px solid rgba(86,204,242,0.3); background: var(--cyan-dim);
+    font-size: 13.5px; color: #dff5ff; line-height: 1.65;
+  }
+
+  .card-grid-3 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px;
+  }
+  .mini-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+  }
+  .mini-card h4 { font-size: 15.5px; color: var(--amber); margin-bottom: 8px; }
+  .mini-card p { font-size: 14px; color: var(--muted); margin-bottom: 0; }
+
+  /* Quiz */
+  .quiz-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
+    padding: 20px 22px; margin-bottom: 16px;
+  }
+  .quiz-q { font-size: 15.5px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+  .options { display: grid; gap: 8px; }
+  .opt-label {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; cursor: pointer; font-size: 14px; color: #dce2f0; transition: all 0.16s;
+  }
+  .opt-label:hover { border-color: rgba(232,184,109,0.4); }
+  .opt-label input { margin-top: 4px; accent-color: var(--amber); }
+  .feedback {
+    display: none; margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.65;
+  }
+  .feedback.ok { display: block; background: var(--green-dim); border: 1px solid rgba(76,217,139,0.35); color: #d6fce8; }
+  .feedback.err { display: block; background: var(--coral-dim); border: 1px solid rgba(240,106,106,0.35); color: #ffdcdc; }
+
+  .score-box {
+    display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    margin-top: 18px; padding: 16px 20px; border-radius: 14px;
+    background: var(--surface-2); border: 1px solid rgba(232,184,109,0.35);
+  }
+  .score-text { font-size: 18px; font-weight: 800; color: var(--amber); }
+  .copy-hint { font-size: 13px; color: var(--muted); }
+
+  /* References */
+  .ref-list { display: grid; gap: 10px; margin-top: 16px; }
+  .ref-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+    font-size: 13.5px; color: #cfd5e4;
+  }
+  .ref-item a { color: var(--cyan); text-decoration: none; word-break: break-all; }
+  .ref-item a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a class="back-link" href="./index.html">← 返回学习档案馆</a>
+      <a class="brand" href="#top">ZPD DAY 06 · 2026-12-28</a>
+    </div>
+    <div class="nav-links">
+      <a href="#theory">01 神经与模拟机制</a>
+      <a href="#lab1">02 朝向模拟台</a>
+      <a href="#lab2">03 跨模态餐盘沙盒</a>
+      <a href="#lab3">04 声学酥脆合成器</a>
+      <a href="#practice">05 商业实战映射</a>
+      <a href="#quiz">06 原理检验</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container" id="top">
+  <header class="hero">
+    <div class="eyebrow">Vygotsky ZPD · Lv.3 机制与实证模型 · 感官神经科学 × 具身认知</div>
+    <h1>为什么一张「无字菜品图」能让口腔自动分泌唾液，换个勺子朝向还能多卖钱？</h1>
+    <p class="hero-lead">
+      前四天我们拆解了「0.2 秒如何被前注意特征劫持」（Day 04）以及「高成本信号如何建立信任」（Day 03）。但当观众真正停下来凝视一张美食或器皿摄影时，为什么没有一句味觉形容词，大脑却能直接在口腔里「尝出」焦香酥脆、厚重绵密，甚至觉得这盘菜值更高的价格？答案藏在 <strong>具身心理模拟（Embodied Mental Simulation）</strong> 与 <strong>跨模态对应（Cross-Modal Correspondences）</strong> 的底层神经机制中。
+    </p>
+    <div class="zpd-strip">
+      <div>
+        <div class="zpd-item-label">已有知识锚点</div>
+        <div class="zpd-item-text">商业摄影布光、餐饮五连图视觉设计；前注意显著性劫持（Day 04）与昂贵物理信号（Day 03）。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">今日 ZPD 跨越区</div>
+        <div class="zpd-item-text">越过「画面好不好看」，理解视皮层如何征用岛叶味觉区与运动皮层重演进食动作，以及颜色、器皿重量与 2–20 kHz 声音如何跨通道改写味觉与溢价。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">实证与实验目标</div>
+        <div class="zpd-item-text">用 3 个交互实验台亲手验证：手柄朝向 × 认知负荷反转效应、黑白盘甜度/重碗溢价迁移，以及 Web Audio 实时高频酥脆欺骗。</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: THEORY -->
+  <section id="theory">
+    <div class="section-tag">01 · Core Mechanism</div>
+    <h2>一、大脑不是「冷冰冰的符号库」，而是一台多感官模拟器</h2>
+    <p>
+      传统认知科学曾认为：看到一张蛋糕照片，大脑先把它翻译成抽象词汇 <code>[蛋糕, 甜, 奶油]</code> 存进语义仓库，再决定买不买。但 <strong>Lawrence Barsalou（2008）</strong> 提出的<strong>具身认知 / 接地认知（Grounded Cognition）</strong>推翻了这一假设：人类对概念的理解不是抽象符号运算，而是<strong>在原本负责真实感官与动作的脑区里重新「跑一遍模拟（Modal Simulation）」</strong>。
+    </p>
+    <p>
+      <strong>Simmons, Martin &amp; Barsalou（2005, <em>Cerebral Cortex</em>）</strong> 的经典 fMRI 实验直接给出了神经证据：当受试者仅仅观看令人垂涎的食物照片（对比建筑或风景照）时，除了视觉皮层外，他们大脑的<strong>右侧脑岛/鳃盖部（Right Insula/Operculum，初级味觉皮层）</strong>与<strong>左侧眶额叶皮层（Left OFC，味觉奖赏估值中枢）</strong>在没有任何食物进入口腔的情况下被显著激活。也就是说，<strong>高级视觉本身就在替舌头做「试吃预演」</strong>。
+    </p>
+
+    <div class="formula-box">
+      <div><code>Simulation_Gain ∝ Affordance_Fit(Hand, Orientation) × (1 − Cognitive_Load) × Valence</code></div>
+      <div class="formula-note">Elder &amp; Krishna (2012) 视觉描绘效应机制抽象：顺手抓握线索越强，模拟越省力；但信息过载或负向产品会反向抑制或逆转意愿。</div>
+    </div>
+
+    <p>
+      更精妙的是<strong>跨模态对应（Cross-Modal Correspondences, Spence 2011）</strong>：大脑各感官通道之间并非彼此隔离的孤岛，而是通过先验统计关联（如高频声音对应锐利/轻盈、低频厚重对应浓稠/醇厚、高饱和度对比对应强烈风味）自动进行<strong>感官迁移（Sensation Transference）</strong>。你在视觉上看到的器皿厚重感、盘底明度反差、甚至视频里 2–20 kHz 的一声脆响，都会被大脑无意识地「过账」成舌尖的甜度、浓稠度与价值感。
+    </p>
+
+    <div class="callout">
+      💡 <strong>商业视觉的分水岭：</strong>普通修图只追求「无噪点、色调统一」，往往把物理接触感修没了；真正能提升客单价与点击转化的高定视觉，本质是在画面中埋下高保真的<strong>「运动抓握邀请（Motor Affordance）」</strong>与<strong>「跨模态味觉触发锚点」</strong>，让用户用自己的大脑替你完成推销。
+    </div>
+  </section>
+
+  <!-- SECTION 2: LAB 1 -->
+  <section id="lab1">
+    <div class="section-tag">02 · Interactive Lab 1</div>
+    <h2>二、实验台 1：Elder &amp; Krishna (2012)「视觉描绘效应」与认知负荷实验室</h2>
+    <p>
+      2012 年，Elder 与 Krishna 在 <em>Journal of Consumer Research</em> 发表了一项令广告界震动的研究：把同一杯酸奶或汉堡照片中的<strong>勺子或杯柄转向受众惯用手一侧（例如右利手朝右）</strong>，消费者在没有任何文字提示下就会更容易触发「伸手去拿」的运动心理模拟，购买意愿显著提高。但有两个惊人的边界条件：<strong>① 一旦让受众承担高认知负荷（如画面塞满复杂促销数字/计算），模拟通道被占满，朝向优势立刻消失；② 如果是令人抗拒的负向产品，顺手朝向反而让消费者「更清晰地模拟出讨厌的触感」，导致购买意愿更低！</strong>
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">交互实验台：餐具朝向 × 惯用手 × 认知负荷神经模拟仪</div>
+          <div class="lab-sub">拖动旋转角度或切换「认知负荷」与「产品效价」，实时观察运动抓握向量与购买意愿的变化</div>
+        </div>
+        <span class="pill">Elder &amp; Krishna (2012) · Simmons et al. (2005)</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab1-canvas" width="560" height="400"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>餐具/手柄朝向角度</span>
+              <span class="ctrl-val" id="l1-angle-val">0°（朝向右侧 · 顺应右利手）</span>
+            </div>
+            <input type="range" id="l1-angle" min="0" max="180" value="0" step="5" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>受众惯用手（人口基线约 90% 右利手）</span></div>
+            <div class="btn-group">
+              <button class="btn active" id="l1-hand-r">右利手 (Right-Handed)</button>
+              <button class="btn" id="l1-hand-l">左利手 (Left-Handed)</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>画面食物效价（Valence）</span></div>
+            <div class="btn-group">
+              <button class="btn active" id="l1-val-pos">正向食欲：焦糖熔岩拿铁</button>
+              <button class="btn" id="l1-val-neg">负向对照：极苦浓缩药汁</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>受众工作记忆 / 认知负荷</span></div>
+            <div class="btn-group">
+              <button class="btn active" id="l1-load-low">纯净画面 · 低负荷 (无文字干扰)</button>
+              <button class="btn" id="l1-load-high">高认知负荷 (强迫记促销算式/满屏角标)</button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">运动心理模拟流畅度</div>
+              <div class="metric-num" id="l1-m-sim" style="color: var(--cyan);">94%</div>
+              <div class="bar-wrap"><div class="bar-fill" id="l1-b-sim" style="width:94%; background:var(--cyan);"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">购买/点击意愿净变化 (Δ PI)</div>
+              <div class="metric-num" id="l1-m-pi" style="color: var(--green);">+28%</div>
+              <div class="bar-wrap"><div class="bar-fill" id="l1-b-pi" style="width:78%; background:var(--green);"></div></div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l1-verdict">
+            ✅ <strong>黄金视觉描绘状态</strong>：手柄顺应惯用手，大脑运动皮层在零阻碍下完成「拿起来喝一口」的心理预演，并同步点亮脑岛与 OFC 奖赏估值。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: LAB 2 -->
+  <section id="lab2">
+    <div class="section-tag">03 · Interactive Lab 2</div>
+    <h2>三、实验台 2：Spence 跨模态餐盘沙盒——视觉反差、重量质感与形状曲率如何改写「味觉」</h2>
+    <p>
+      哪怕食物本身一克糖都没多加、一克奶油都没换，仅仅改变盛放它的器皿属性，舌尖感受到的甜度、风味强度与愿意支付的溢价就会发生系统性偏移。<strong>Piqueras-Fiszman 等人（2012）</strong> 让受试者品尝完全相同的草莓慕斯，结果<strong>白盘组比黑盘组吃起来甜约 7%–10%、风味强约 13%–15%、整体喜爱度高约 9%–10%</strong>（原因在于粉色慕斯在纯白盘上色彩饱和度与明度反差骤增，提前在脑中预置了高糖预期）；而 <strong>Piqueras-Fiszman 等人（2011）</strong> 用外观完全一样但配重不同的碗盛同一批酸奶，结果<strong>重碗组的酸奶被评价为浓稠度高约 25%、风味浓约 13%、预期价格高约 25%</strong>！
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">交互实验台：器皿盘色 × 视觉厚重感 × 轮廓曲率跨模态迁移</div>
+          <div class="lab-sub">调节盘底灰度、器皿视觉重量与边缘曲率，观察同一份甜品/菜肴在脑中的味觉与溢价重映射</div>
+        </div>
+        <span class="pill">Piqueras-Fiszman &amp; Spence (2011, 2012)</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab2-canvas" width="560" height="400"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>盘面明度（黑岩盘 ↔ 纯白骨瓷）</span>
+              <span class="ctrl-val" id="l2-luma-val">92%（高反差白盘）</span>
+            </div>
+            <input type="range" id="l2-luma" min="10" max="96" value="92" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>器皿厚重感视觉锚点（轻薄一次性 ↔ 厚重粗陶/铸铁）</span>
+              <span class="ctrl-val" id="l2-weight-val">75%（厚重手工陶盘）</span>
+            </div>
+            <input type="range" id="l2-weight" min="10" max="100" value="75" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>器皿边缘曲率（Bouba 圆润柔和 ↔ Kiki 锐利棱角）</span>
+              <span class="ctrl-val" id="l2-curve-val">82%（圆润弧线）</span>
+            </div>
+            <input type="range" id="l2-curve" min="0" max="100" value="82" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>菜品原型切换</span></div>
+            <div class="btn-group">
+              <button class="btn active" id="l2-food-mousse">覆盆子草莓慕斯（甜品风味）</button>
+              <button class="btn" id="l2-food-steak">炙烤黑椒和牛（咸鲜焦香）</button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">预期甜度 / 柔和度</div>
+              <div class="metric-num" id="l2-m-sweet" style="color: var(--amber);">+11.4%</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">浓稠厚重感 &amp; 满足预期</div>
+              <div class="metric-num" id="l2-m-dense" style="color: var(--cyan);">+19.2%</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">锋利度 / 酸苦刺激倾向</div>
+              <div class="metric-num" id="l2-m-sharp" style="color: var(--purple);">-8.5%</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">心理溢价预期 (WTP)</div>
+              <div class="metric-num" id="l2-m-price" style="color: var(--green);">+21.8%</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l2-verdict">
+            🍓 <strong>甜品高反差 + 圆润重器叠加</strong>：高明度白盘放大草莓慕斯的色彩纯度，圆润边界与厚重投影分别触发甜感期待与质感迁移，无需加糖即让大脑脑补出「更甜、更绵密、更贵」。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: LAB 3 -->
+  <section id="lab3">
+    <div class="section-tag">04 · Interactive Lab 3 (Web Audio 实时物理合成)</div>
+    <h2>四、实验台 3：Zampini &amp; Spence (2004)「2–20 kHz 听觉酥脆合成器」</h2>
+    <p>
+      在短视频与品牌宣传片制作中，画面之外的另一半味觉开关藏在耳朵里。<strong>Zampini &amp; Spence（2004, <em>Journal of Sensory Studies</em>）</strong> 让受试者咬同一批薯片，只用麦克风与耳机在毫秒级实时篡改咬合声的频率成分：当把<strong>高频段（2 kHz – 20 kHz）放大</strong>或提高整体声压时，受试者坚信手里完全相同的薯片<strong>「明显更酥脆、更新鲜」</strong>；一旦衰减高频只保留沉闷低频，同一片薯片立刻被评为「受潮发软、放久了」。
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">交互实验台：Web Audio 脆片微断裂声合成与实时 FFT 频谱分析</div>
+          <div class="lab-sub">零外部音频依赖，离线实时合成酥脆微爆裂脉冲序列；调节 2–20 kHz 高频增益后点击「咬一口试听」对比体感</div>
+        </div>
+        <span class="pill">Zampini &amp; Spence (2004) · 2–20 kHz</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab3-canvas" width="560" height="360"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>高频酥脆段增益 (2 kHz – 20 kHz)</span>
+              <span class="ctrl-val" id="l3-hf-val">+8.0 dB（极度酥脆刚出炉）</span>
+            </div>
+            <input type="range" id="l3-hf" min="-14" max="12" value="8" step="1" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>咬合声压 / 近场距离感 (Overall Gain)</span>
+              <span class="ctrl-val" id="l3-vol-val">75%（贴耳近场特写）</span>
+            </div>
+            <input type="range" id="l3-vol" min="20" max="100" value="75" step="5" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>快速对比预设</span></div>
+            <div class="btn-group">
+              <button class="btn cyan-btn" id="l3-play">▶ 咬一口试听 (Synthesize Bite)</button>
+              <button class="btn" id="l3-preset-stale">预设 A：受潮发软 (-12 dB 高频)</button>
+              <button class="btn" id="l3-preset-crisp">预设 B：高定大片 (+10 dB 高频)</button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">感知酥脆度指数</div>
+              <div class="metric-num" id="l3-m-crisp" style="color: var(--amber);">88 / 100</div>
+              <div class="bar-wrap"><div class="bar-fill" id="l3-b-crisp" style="width:88%; background:var(--amber);"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">感知新鲜度 / 现做感</div>
+              <div class="metric-num" id="l3-m-fresh" style="color: var(--green);">85 / 100</div>
+              <div class="bar-wrap"><div class="bar-fill" id="l3-b-fresh" style="width:85%; background:var(--green);"></div></div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l3-verdict">
+            🔊 <strong>先点预设 A 试听，再点预设 B 试听</strong>：底层触发的是完全同一组随机微裂脉冲噪声，但 2–20 kHz 频段能量一旦被提升，大脑立刻在无意识中把声音转译成牙齿咬断脆壳的硬脆触感。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: COMMERCIAL PRACTICE -->
+  <section id="practice">
+    <div class="section-tag">05 · Applied Visual Engineering</div>
+    <h2>五、实战迁移：把「跨模态 × 具身模拟」注入高端餐饮摄影与视觉工作流</h2>
+    <p>把今天的三条实证规律直接折叠成可执行、可质检的拍摄与短视频规范：</p>
+    <div class="card-grid-3">
+      <div class="mini-card">
+        <h4>1. 主图与首图：护住「顺手抓握通道」</h4>
+        <p>咖啡杯柄、汤勺、叉子、酒杯与切开的主菜切面优先朝向右侧（覆盖 ~90% 右利手受众），且画面四角严禁堆砌密集文字与满减算式——一旦把观众拉入高认知负荷，Elder &amp; Krishna 的具身模拟增益会直接归零。</p>
+      </div>
+      <div class="mini-card">
+        <h4>2. 器皿与布光：按味觉目标选反差与重力</h4>
+        <p>拍甜品/清甜水果，优先用高明度哑光白盘拉高色彩反差（提升预期甜度与果香）；拍高端西餐/和牛追求醇厚与高溢价，用厚重粗陶/铸铁深盘+低角度硬朗侧逆光强化物理重量感与焦糖化微粒质感，触发重器溢价迁移。</p>
+      </div>
+      <div class="mini-card">
+        <h4>3. 短视频与动态提案：守住 2–20 kHz 脆响与微观动态</h4>
+        <p>餐饮口播或 8 秒菜品短片绝不能只铺纯音乐盖掉物理原声！在剪辑轨里单独保留并微推切脆壳、铁板滋啦或倒酒气泡的 2–10 kHz 高频瞬态，能让观众即使隔着手机屏幕也产生「刚出锅、极酥脆」的口腔联动。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: QUIZ -->
+  <section id="quiz">
+    <div class="section-tag">06 · Mastery Verification</div>
+    <h2>六、核心原理检验（3 道单选 · 即时核验）</h2>
+    <p>完成下方 3 道检验题以确认你已真正掌握机制与边界条件；核验后可一键复制答题摘要发回给 AI，自动同步 <code>learning_log.json</code> 并动态解锁下一难度。</p>
+
+    <div class="quiz-item">
+      <div class="quiz-q">Q1. 依据 Elder &amp; Krishna (2012) 的「视觉描绘效应」，如果一家餐厅把苦瓜清火汁的海报吸管/手柄特意朝向受众右利手，同时画面清爽无文字干扰，最可能出现什么结果？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q1" value="A" /> A. 只要顺应右利手，无论饮料本身好不好喝，购买意愿都会统一上升。</label>
+        <label class="opt-label"><input type="radio" name="q1" value="B" /> B. 因为受众对苦瓜汁预置了负向味觉效价，顺手朝向让大脑更顺畅地模拟出「拿起来喝一口苦汁」的画面，反而可能降低购买意愿。</label>
+        <label class="opt-label"><input type="radio" name="q1" value="C" /> C. 手柄朝向只影响 200ms 前注意显著性，不会影响任何后续购买判断。</label>
+      </div>
+      <div class="feedback" id="fb-1"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="quiz-q">Q2. 在 Piqueras-Fiszman 等人 (2011, 2012) 关于餐盘与碗重量的跨模态实验中，哪一组现象准确反映了实证数据规律？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q2" value="A" /> A. 方形盘比圆形盘让草莓慕斯吃起来明显更甜，而盘子黑白颜色几乎没有影响。</label>
+        <label class="opt-label"><input type="radio" name="q2" value="B" /> B. 相同的草莓慕斯放在白盘上比黑盘上感觉更甜（约 7%–10%）且风味更强（约 13%–15%）；外观相同的碗越重，里面的酸奶被感觉越浓稠（约 +25%）且预期价格越高。</label>
+        <label class="opt-label"><input type="radio" name="q2" value="C" /> C. 碗越重只会让受试者觉得「分量变少」，从而压低风味评分与价格预期。</label>
+      </div>
+      <div class="feedback" id="fb-2"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="quiz-q">Q3. 根据 Zampini &amp; Spence (2004) 的听觉调制研究，如果剪辑一条油炸酥肉或脆皮烤鸭短视频时想让观众隔着屏幕「感觉更酥脆、更新鲜」，最科学的混音处理是？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q3" value="A" /> A. 把环境底噪与 200 Hz 以下超重低音拉满，制造厚重胸腔震动感。</label>
+        <label class="opt-label"><input type="radio" name="q3" value="B" /> B. 选择性提升咀嚼/切开声中的高频频段（2 kHz – 20 kHz）清晰度并保持适度近场声压，同时避免被背景 BGM 完全掩蔽。</label>
+        <label class="opt-label"><input type="radio" name="q3" value="C" /> C. 彻底静音改用大号花字「咔嚓酥脆」，因为人脑不会把声音当成食物纹理。</label>
+      </div>
+      <div class="feedback" id="fb-3"></div>
+    </div>
+
+    <div class="btn-group" style="margin-top: 18px;">
+      <button class="btn primary" id="submit-quiz">提交并核验答案</button>
+      <button class="btn" id="copy-quiz">一键复制答题摘要</button>
+    </div>
+
+    <div class="score-box" id="score-box">
+      <div class="score-text" id="score-text">本次得分：0 / 3</div>
+      <div class="copy-hint" id="copy-hint">点击「一键复制答题摘要」后直接发给 AI 即可同步认知进度。</div>
+    </div>
+  </section>
+
+  <!-- SECTION 7: REFERENCES -->
+  <section id="references">
+    <div class="section-tag">07 · Verified References</div>
+    <h2>七、全部可核实学术参考来源</h2>
+    <div class="ref-list">
+      <div class="ref-item">
+        <strong>[1] Barsalou, L. W. (2008).</strong> Grounded Cognition. <em>Annual Review of Psychology</em>, 59, 617–645.<br />
+        DOI: <a href="https://doi.org/10.1146/annurev.psych.59.103006.093639" target="_blank" rel="noopener">https://doi.org/10.1146/annurev.psych.59.103006.093639</a>
+      </div>
+      <div class="ref-item">
+        <strong>[2] Simmons, W. K., Martin, A., &amp; Barsalou, L. W. (2005).</strong> Pictures of appetizing foods activate gustatory cortices for taste and reward. <em>Cerebral Cortex</em>, 15(10), 1602–1608.<br />
+        DOI: <a href="https://doi.org/10.1093/cercor/bhi038" target="_blank" rel="noopener">https://doi.org/10.1093/cercor/bhi038</a> · PubMed: <a href="https://pubmed.ncbi.nlm.nih.gov/15703257/" target="_blank" rel="noopener">https://pubmed.ncbi.nlm.nih.gov/15703257/</a>
+      </div>
+      <div class="ref-item">
+        <strong>[3] Elder, R. S., &amp; Krishna, A. (2012).</strong> The “Visual Depiction Effect” in Advertising: Facilitating Embodied Mental Simulation through Product Orientation. <em>Journal of Consumer Research</em>, 38(6), 988–1003.<br />
+        DOI: <a href="https://doi.org/10.1086/661531" target="_blank" rel="noopener">https://doi.org/10.1086/661531</a>
+      </div>
+      <div class="ref-item">
+        <strong>[4] Spence, C. (2011).</strong> Crossmodal correspondences: A tutorial review. <em>Attention, Perception, &amp; Psychophysics</em>, 73(4), 971–995.<br />
+        DOI: <a href="https://doi.org/10.3758/s13414-010-0073-7" target="_blank" rel="noopener">https://doi.org/10.3758/s13414-010-0073-7</a>
+      </div>
+      <div class="ref-item">
+        <strong>[5] Piqueras-Fiszman, B., Harrar, V., Alcaide, J., &amp; Spence, C. (2011).</strong> Does the weight of the dish influence our perception of food? <em>Food Quality and Preference</em>, 22(8), 753–756.<br />
+        DOI: <a href="https://doi.org/10.1016/j.foodqual.2011.05.009" target="_blank" rel="noopener">https://doi.org/10.1016/j.foodqual.2011.05.009</a>
+      </div>
+      <div class="ref-item">
+        <strong>[6] Piqueras-Fiszman, B., Alcaide, J., Roura, E., &amp; Spence, C. (2012).</strong> Is it the plate or is it the food? Assessing the influence of the color (black or white) and shape of the plate on the perception of the food placed on it. <em>Food Quality and Preference</em>, 24(1), 205–208.<br />
+        DOI: <a href="https://doi.org/10.1016/j.foodqual.2011.08.011" target="_blank" rel="noopener">https://doi.org/10.1016/j.foodqual.2011.08.011</a>
+      </div>
+      <div class="ref-item">
+        <strong>[7] Zampini, M., &amp; Spence, C. (2004).</strong> The role of auditory cues in modulating the perceived crispness and staleness of potato chips. <em>Journal of Sensory Studies</em>, 19(5), 347–363.<br />
+        DOI: <a href="https://doi.org/10.1111/j.1745-459x.2004.080403.x" target="_blank" rel="noopener">https://doi.org/10.1111/j.1745-459x.2004.080403.x</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ============================================================
+// LAB 1: ELDER & KRISHNA (2012) VISUAL DEPICTION EFFECT
+// ============================================================
+const l1Canvas = document.getElementById('lab1-canvas');
+const l1Ctx = l1Canvas.getContext('2d');
+const l1Angle = document.getElementById('l1-angle');
+
+const l1State = {
+  angle: 0,      // 0 = pointing right, 180 = pointing left
+  hand: 'right', // 'right' | 'left'
+  valence: 'pos',// 'pos' | 'neg'
+  load: 'low'    // 'low' | 'high'
+};
+
+function setActiveGroup(ids, activeId) {
+  ids.forEach(id => document.getElementById(id).classList.toggle('active', id === activeId));
+}
+
+document.getElementById('l1-hand-r').addEventListener('click', () => {
+  l1State.hand = 'right';
+  setActiveGroup(['l1-hand-r', 'l1-hand-l'], 'l1-hand-r');
+  renderLab1();
+});
+document.getElementById('l1-hand-l').addEventListener('click', () => {
+  l1State.hand = 'left';
+  setActiveGroup(['l1-hand-r', 'l1-hand-l'], 'l1-hand-l');
+  renderLab1();
+});
+document.getElementById('l1-val-pos').addEventListener('click', () => {
+  l1State.valence = 'pos';
+  setActiveGroup(['l1-val-pos', 'l1-val-neg'], 'l1-val-pos');
+  renderLab1();
+});
+document.getElementById('l1-val-neg').addEventListener('click', () => {
+  l1State.valence = 'neg';
+  setActiveGroup(['l1-val-pos', 'l1-val-neg'], 'l1-val-neg');
+  renderLab1();
+});
+document.getElementById('l1-load-low').addEventListener('click', () => {
+  l1State.load = 'low';
+  setActiveGroup(['l1-load-low', 'l1-load-high'], 'l1-load-low');
+  renderLab1();
+});
+document.getElementById('l1-load-high').addEventListener('click', () => {
+  l1State.load = 'high';
+  setActiveGroup(['l1-load-low', 'l1-load-high'], 'l1-load-high');
+  renderLab1();
+});
+l1Angle.addEventListener('input', () => {
+  l1State.angle = parseInt(l1Angle.value, 10);
+  renderLab1();
+});
+
+function renderLab1() {
+  const W = l1Canvas.width, H = l1Canvas.height;
+  l1Ctx.clearRect(0, 0, W, H);
+
+  // Tabletop background
+  const bgGrad = l1Ctx.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.5, 340);
+  bgGrad.addColorStop(0, '#1e222e');
+  bgGrad.addColorStop(1, '#0e1017');
+  l1Ctx.fillStyle = bgGrad;
+  l1Ctx.fillRect(0, 0, W, H);
+
+  // Compute alignment between handle angle (0=right, 180=left) and dominant hand
+  const targetAngle = l1State.hand === 'right' ? 0 : 180;
+  const angularDist = Math.abs(l1State.angle - targetAngle); // 0..180
+  const fit = Math.cos((angularDist / 180) * Math.PI) * 0.5 + 0.5; // 1.0 when aligned, 0.0 when opposite
+
+  const loadFactor = l1State.load === 'low' ? 1.0 : 0.14;
+  const simFluency = Math.round((25 + 70 * fit) * loadFactor);
+  const sign = l1State.valence === 'pos' ? 1 : -1;
+  const deltaPI = Math.round(sign * ((fit - 0.35) * 43) * loadFactor);
+
+  // Angle label
+  const dirDesc = l1State.angle <= 45 ? '朝向右侧' : (l1State.angle >= 135 ? '朝向左侧' : '倾斜过渡');
+  const alignDesc = fit > 0.72 ? '顺应惯用手' : (fit < 0.28 ? '逆向惯用手' : '中等角度');
+  document.getElementById('l1-angle-val').textContent = `${l1State.angle}°（${dirDesc} · ${alignDesc}）`;
+
+  // Draw saucer & cup centered
+  const cx = W / 2, cy = H / 2 - 6;
+  l1Ctx.save();
+  l1Ctx.translate(cx, cy);
+
+  // Ambient shadow
+  l1Ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  l1Ctx.beginPath();
+  l1Ctx.ellipse(10, 16, 118, 112, 0, 0, Math.PI * 2);
+  l1Ctx.fill();
+
+  // Ceramic saucer
+  const saucerGrad = l1Ctx.createRadialGradient(-24, -24, 15, 0, 0, 116);
+  saucerGrad.addColorStop(0, '#eef1f6');
+  saucerGrad.addColorStop(0.75, '#cfd5e0');
+  saucerGrad.addColorStop(1, '#9ba3b4');
+  l1Ctx.fillStyle = saucerGrad;
+  l1Ctx.beginPath();
+  l1Ctx.arc(0, 0, 112, 0, Math.PI * 2);
+  l1Ctx.fill();
+
+  // Saucer inner well
+  l1Ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+  l1Ctx.lineWidth = 2;
+  l1Ctx.beginPath();
+  l1Ctx.arc(0, 0, 78, 0, Math.PI * 2);
+  l1Ctx.stroke();
+
+  // Rotate cup + handle + spoon by l1State.angle (0=right, 180=left)
+  // Note: rotating counterclockwise or clockwise in canvas: angle=0 -> +x (right); angle=180 -> -x (left)
+  const rad = (l1State.angle * Math.PI) / 180;
+  l1Ctx.save();
+  // Flip horizontally via rotation around Z (use negative y for upward tilt look: angle=0 is +x, 90 is -y, 180 is -x)
+  l1Ctx.rotate(-rad);
+
+  // Cup Handle (+x side)
+  l1Ctx.strokeStyle = '#e8ecf4';
+  l1Ctx.lineWidth = 14;
+  l1Ctx.lineCap = 'round';
+  l1Ctx.beginPath();
+  l1Ctx.arc(72, 0, 22, -Math.PI * 0.42, Math.PI * 0.42);
+  l1Ctx.stroke();
+  l1Ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+  l1Ctx.lineWidth = 3;
+  l1Ctx.beginPath();
+  l1Ctx.arc(72, 0, 22, -Math.PI * 0.42, Math.PI * 0.42);
+  l1Ctx.stroke();
+
+  // Spoon resting on saucer beside handle
+  l1Ctx.save();
+  l1Ctx.translate(18, 66);
+  l1Ctx.rotate(0.18);
+  l1Ctx.fillStyle = '#c5ccd8';
+  l1Ctx.beginPath();
+  l1Ctx.roundRect(-24, -4, 88, 8, 4);
+  l1Ctx.fill();
+  l1Ctx.beginPath();
+  l1Ctx.ellipse(-34, 0, 17, 11, 0, 0, Math.PI * 2);
+  l1Ctx.fill();
+  l1Ctx.restore();
+
+  l1Ctx.restore();
+
+  // Cup body (always centered)
+  l1Ctx.fillStyle = '#f4f6fa';
+  l1Ctx.beginPath();
+  l1Ctx.arc(0, 0, 68, 0, Math.PI * 2);
+  l1Ctx.fill();
+
+  // Drink liquid inside cup
+  const liqGrad = l1Ctx.createRadialGradient(-12, -14, 8, 0, 0, 56);
+  if (l1State.valence === 'pos') {
+    liqGrad.addColorStop(0, '#c87e41');
+    liqGrad.addColorStop(0.55, '#8c4c22');
+    liqGrad.addColorStop(1, '#4c2610');
+  } else {
+    liqGrad.addColorStop(0, '#5a6e32');
+    liqGrad.addColorStop(0.6, '#334018');
+    liqGrad.addColorStop(1, '#1b240b');
+  }
+  l1Ctx.fillStyle = liqGrad;
+  l1Ctx.beginPath();
+  l1Ctx.arc(0, 0, 57, 0, Math.PI * 2);
+  l1Ctx.fill();
+
+  // Latte foam / bubbles
+  if (l1State.valence === 'pos') {
+    l1Ctx.fillStyle = 'rgba(255, 240, 220, 0.85)';
+    l1Ctx.beginPath();
+    l1Ctx.arc(-8, -6, 16, 0, Math.PI * 2);
+    l1Ctx.arc(10, -6, 16, 0, Math.PI * 2);
+    l1Ctx.moveTo(-23, -1);
+    l1Ctx.lineTo(25, -1);
+    l1Ctx.lineTo(1, 24);
+    l1Ctx.closePath();
+    l1Ctx.fill();
+  } else {
+    l1Ctx.strokeStyle = 'rgba(180, 210, 90, 0.45)';
+    l1Ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      l1Ctx.beginPath();
+      l1Ctx.arc(-22 + i * 9, (i % 2 === 0 ? -10 : 12), 4, 0, Math.PI * 2);
+      l1Ctx.stroke();
+    }
+  }
+
+  l1Ctx.restore();
+
+  // Draw Dominant Hand Icon & Motor Affordance Trajectory
+  const handX = l1State.hand === 'right' ? W - 64 : 64;
+  const handY = H - 72;
+  const handleWorldX = cx + Math.cos(-rad) * 92;
+  const handleWorldY = cy + Math.sin(-rad) * 92;
+
+  l1Ctx.save();
+  l1Ctx.setLineDash([6, 6]);
+  l1Ctx.lineWidth = 2.5;
+  l1Ctx.strokeStyle = loadFactor < 0.5
+    ? 'rgba(150,157,176,0.35)'
+    : (fit > 0.7 ? 'rgba(76, 217, 139, 0.85)' : 'rgba(240, 106, 106, 0.75)');
+  l1Ctx.beginPath();
+  l1Ctx.moveTo(handX, handY - 14);
+  l1Ctx.quadraticCurveTo(cx + (l1State.hand === 'right' ? 95 : -95), cy + 80, handleWorldX, handleWorldY);
+  l1Ctx.stroke();
+  l1Ctx.restore();
+
+  // Hand badge
+  l1Ctx.fillStyle = '#1c1f2b';
+  l1Ctx.strokeStyle = 'rgba(232,184,109,0.5)';
+  l1Ctx.lineWidth = 1.5;
+  l1Ctx.beginPath();
+  l1Ctx.roundRect(handX - 48, handY - 14, 96, 32, 16);
+  l1Ctx.fill();
+  l1Ctx.stroke();
+  l1Ctx.fillStyle = '#e8b86d';
+  l1Ctx.font = 'bold 12px -apple-system, sans-serif';
+  l1Ctx.textAlign = 'center';
+  l1Ctx.fillText(l1State.hand === 'right' ? '✋ 右利手入口' : '🤚 左利手入口', handX, handY + 6);
+
+  // High Cognitive Load clutter overlay
+  if (l1State.load === 'high') {
+    const badges = [
+      { x: 20, y: 20, txt: '满199减37再叠8.8折' },
+      { x: W - 185, y: 20, txt: '请默记验证码: 8492715' },
+      { x: 20, y: H - 56, txt: '限前15分钟内下单有效' }
+    ];
+    badges.forEach(b => {
+      l1Ctx.fillStyle = 'rgba(240, 106, 106, 0.9)';
+      l1Ctx.beginPath();
+      l1Ctx.roundRect(b.x, b.y, 165, 28, 7);
+      l1Ctx.fill();
+      l1Ctx.fillStyle = '#fff';
+      l1Ctx.font = 'bold 11.5px -apple-system, sans-serif';
+      l1Ctx.textAlign = 'center';
+      l1Ctx.fillText(b.txt, b.x + 82, b.y + 18);
+    });
+  }
+
+  // Top label
+  l1Ctx.fillStyle = '#cfd5e4';
+  l1Ctx.font = '12.5px -apple-system, sans-serif';
+  l1Ctx.textAlign = 'left';
+  l1Ctx.fillText(
+    l1State.valence === 'pos' ? '正向食欲：焦糖熔岩拿铁' : '负向对照：极苦浓缩药汁',
+    18, l1State.load === 'high' ? 68 : 26
+  );
+
+  // Update DOM metrics
+  const simEl = document.getElementById('l1-m-sim');
+  const piEl = document.getElementById('l1-m-pi');
+  const bSim = document.getElementById('l1-b-sim');
+  const bPi = document.getElementById('l1-b-pi');
+  const verd = document.getElementById('l1-verdict');
+
+  simEl.textContent = `${simFluency}%`;
+  bSim.style.width = `${simFluency}%`;
+
+  piEl.textContent = `${deltaPI >= 0 ? '+' : ''}${deltaPI}%`;
+  const piColor = deltaPI > 8 ? 'var(--green)' : (deltaPI < -5 ? 'var(--coral)' : 'var(--amber)');
+  piEl.style.color = piColor;
+  bPi.style.background = piColor;
+  bPi.style.width = `${Math.min(100, Math.max(8, 50 + deltaPI))}%`;
+
+  if (l1State.load === 'high') {
+    verd.style.background = 'var(--amber-dim)';
+    verd.style.borderColor = 'rgba(232,184,109,0.38)';
+    verd.innerHTML = `⚠️ <strong>高认知负荷阻断了模拟通道！</strong>：工作记忆被满屏计算和数字占满，无论手柄朝左还是朝右，运动抓握模拟度暴跌至 ${simFluency}%，视觉描绘效应几乎归零（复现 Elder &amp; Krishna 实验 3）。`;
+  } else if (l1State.valence === 'neg' && fit > 0.7) {
+    verd.style.background = 'var(--coral-dim)';
+    verd.style.borderColor = 'rgba(240,106,106,0.38)';
+    verd.innerHTML = `🚫 <strong>负向效价反转效应！</strong>：因为产品本身令人抗拒，顺手朝向反而让大脑毫不费力地模拟出「拿起来喝一口苦汁」的厌恶体感，导致意愿逆转跌至 <strong>${deltaPI}%</strong>（实验 2 核心结论）。`;
+  } else if (l1State.valence === 'pos' && fit > 0.7) {
+    verd.style.background = 'var(--green-dim)';
+    verd.style.borderColor = 'rgba(76,217,139,0.38)';
+    verd.innerHTML = `✅ <strong>黄金视觉描绘状态</strong>：手柄顺应${l1State.hand === 'right' ? '右' : '左'}利手且无文字负荷，运动皮层瞬间完成抓握预演，并联动脑岛/OFC 奖赏中枢拉高购买意愿（<strong>+${deltaPI}%</strong>）。`;
+  } else {
+    verd.style.background = 'var(--cyan-dim)';
+    verd.style.borderColor = 'rgba(86,204,242,0.32)';
+    verd.innerHTML = `🔄 <strong>跨手摩擦（Cross-Hand Friction）</strong>：手柄背离惯用手，受众必须在脑内做一次额外的心理旋转才能想象抓握，导致模拟流畅度降至 ${simFluency}%。`;
+  }
+}
+renderLab1();
+
+// ============================================================
+// LAB 2: SPENCE CROSS-MODAL PLATE & WEIGHT SANDBOX
+// ============================================================
+const l2Canvas = document.getElementById('lab2-canvas');
+const l2Ctx = l2Canvas.getContext('2d');
+const l2Luma = document.getElementById('l2-luma');
+const l2Weight = document.getElementById('l2-weight');
+const l2Curve = document.getElementById('l2-curve');
+let l2Food = 'mousse';
+
+document.getElementById('l2-food-mousse').addEventListener('click', () => {
+  l2Food = 'mousse';
+  setActiveGroup(['l2-food-mousse', 'l2-food-steak'], 'l2-food-mousse');
+  renderLab2();
+});
+document.getElementById('l2-food-steak').addEventListener('click', () => {
+  l2Food = 'steak';
+  setActiveGroup(['l2-food-mousse', 'l2-food-steak'], 'l2-food-steak');
+  renderLab2();
+});
+[l2Luma, l2Weight, l2Curve].forEach(el => el.addEventListener('input', renderLab2));
+
+function drawSquirclePlate(ctx, cx, cy, r, curveNorm, fillStyle, strokeStyle, lineW) {
+  // curveNorm: 1.0 = pure circle (Bouba), 0.0 = sharp chamfered octagon/diamond-square (Kiki)
+  const pts = 64;
+  ctx.beginPath();
+  for (let i = 0; i <= pts; i++) {
+    const t = (i / pts) * Math.PI * 2;
+    const p = 2 + (1 - curveNorm) * 6; // exponent from 2 (circle) to 8 (sharp square)
+    const cosT = Math.cos(t), sinT = Math.sin(t);
+    const denom = Math.pow(Math.pow(Math.abs(cosT), p) + Math.pow(Math.abs(sinT), p), 1 / p);
+    const rad = r / denom;
+    // Slight angular Kiki modulation if curveNorm < 0.35
+    const spike = curveNorm < 0.35 ? 1 + (0.35 - curveNorm) * 0.16 * Math.cos(4 * t) : 1;
+    const x = cx + cosT * rad * spike;
+    const y = cy + sinT * rad * spike;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+  if (strokeStyle) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineW; ctx.stroke(); }
+}
+
+function renderLab2() {
+  const luma = parseInt(l2Luma.value, 10);     // 10..96
+  const weight = parseInt(l2Weight.value, 10); // 10..100
+  const curve = parseInt(l2Curve.value, 10);   // 0..100
+
+  document.getElementById('l2-luma-val').textContent =
+    `${luma}%（${luma > 70 ? '高明度白盘' : (luma < 35 ? '深色岩盘' : '中性灰陶盘')}）`;
+  document.getElementById('l2-weight-val').textContent =
+    `${weight}%（${weight > 65 ? '厚重粗陶/铸铁' : (weight < 35 ? '轻薄廉价器皿' : '标准瓷盘')}）`;
+  document.getElementById('l2-curve-val').textContent =
+    `${curve}%（${curve > 65 ? 'Bouba 圆润弧线' : (curve < 35 ? 'Kiki 锐利棱角' : '柔和方圆')}）`;
+
+  const W = l2Canvas.width, H = l2Canvas.height;
+  l2Ctx.clearRect(0, 0, W, H);
+
+  // Table background
+  l2Ctx.fillStyle = '#101219';
+  l2Ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2, cy = H / 2;
+  const curveNorm = curve / 100;
+  const wNorm = weight / 100;
+  const lNorm = luma / 100;
+
+  // Heavy drop shadow scales with weight
+  const shadowOff = 4 + wNorm * 16;
+  const shadowAlpha = 0.25 + wNorm * 0.45;
+  drawSquirclePlate(
+    l2Ctx, cx + shadowOff * 0.6, cy + shadowOff, 146, curveNorm,
+    `rgba(0,0,0,${shadowAlpha.toFixed(2)})`, null, 0
+  );
+
+  // Outer thick rim (visual heft)
+  const rimWidth = 4 + wNorm * 16;
+  const plateVal = Math.round(25 + lNorm * 222);
+  const rimVal = Math.max(12, plateVal - 28);
+  drawSquirclePlate(
+    l2Ctx, cx, cy, 142, curveNorm,
+    `rgb(${plateVal},${plateVal},${Math.min(255, plateVal + 4)})`,
+    `rgb(${rimVal},${rimVal},${rimVal})`,
+    rimWidth
+  );
+
+  // Subtle ceramic grain for heavier stoneware
+  if (wNorm > 0.55) {
+    l2Ctx.save();
+    l2Ctx.fillStyle = lNorm > 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+    for (let i = 0; i < 90; i++) {
+      const a = (i * 137.5) % 360;
+      const d = (i * 19) % 120;
+      l2Ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2);
+    }
+    l2Ctx.restore();
+  }
+
+  // Draw Food Centerpiece
+  if (l2Food === 'mousse') {
+    // Strawberry / Raspberry mousse dome
+    const mGrad = l2Ctx.createRadialGradient(cx - 18, cy - 22, 8, cx, cy, 64);
+    mGrad.addColorStop(0, '#ff8aa8');
+    mGrad.addColorStop(0.65, '#e84a72');
+    mGrad.addColorStop(1, '#9e1c42');
+    l2Ctx.fillStyle = mGrad;
+    l2Ctx.beginPath();
+    l2Ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+    l2Ctx.fill();
+
+    // Specular glaze highlight
+    l2Ctx.fillStyle = 'rgba(255,255,255,0.42)';
+    l2Ctx.beginPath();
+    l2Ctx.ellipse(cx - 20, cy - 22, 16, 8, -0.55, 0, Math.PI * 2);
+    l2Ctx.fill();
+
+    // Berry + mint garnish
+    l2Ctx.fillStyle = '#c41e3a';
+    l2Ctx.beginPath(); l2Ctx.arc(cx + 8, cy - 12, 11, 0, Math.PI * 2); l2Ctx.fill();
+    l2Ctx.fillStyle = '#4cd98b';
+    l2Ctx.beginPath(); l2Ctx.ellipse(cx - 8, cy - 20, 12, 5, -0.4, 0, Math.PI * 2); l2Ctx.fill();
+  } else {
+    // Seared Wagyu Steak
+    l2Ctx.save();
+    l2Ctx.translate(cx, cy);
+    l2Ctx.rotate(-0.15);
+    const sGrad = l2Ctx.createLinearGradient(-70, -40, 70, 40);
+    sGrad.addColorStop(0, '#7b3c21');
+    sGrad.addColorStop(0.5, '#4b2010');
+    sGrad.addColorStop(1, '#2b1208');
+    l2Ctx.fillStyle = sGrad;
+    l2Ctx.beginPath();
+    l2Ctx.roundRect(-72, -42, 144, 84, 24);
+    l2Ctx.fill();
+    // Maillard crust grill lines & specular fat sheen
+    l2Ctx.strokeStyle = 'rgba(25, 10, 4, 0.72)';
+    l2Ctx.lineWidth = 5;
+    for (let x = -48; x <= 48; x += 24) {
+      l2Ctx.beginPath(); l2Ctx.moveTo(x - 10, -34); l2Ctx.lineTo(x + 12, 34); l2Ctx.stroke();
+    }
+    l2Ctx.fillStyle = 'rgba(255, 220, 175, 0.34)';
+    l2Ctx.beginPath(); l2Ctx.ellipse(-24, -14, 22, 7, 0.2, 0, Math.PI * 2); l2Ctx.fill();
+    l2Ctx.restore();
+  }
+
+  // Empirical cross-modal computation grounded in Piqueras-Fiszman (2011, 2012) & Spence (2011)
+  // Contrast boost: white plate boosts mousse perceived sweetness (+7-10%) & flavor intensity; dark plate boosts steak sear drama
+  const colorContrast = l2Food === 'mousse' ? (lNorm - 0.5) * 18 : (0.5 - lNorm) * 10;
+  const sweetShift = (l2Food === 'mousse' ? colorContrast * 0.55 : -2) + (curveNorm - 0.5) * 14;
+  const denseShift = (wNorm - 0.35) * 38; // up to ~+25% for heaviest bowl
+  const sharpShift = (0.5 - curveNorm) * 26 + (l2Food === 'steak' ? (0.5 - lNorm) * 10 : 0);
+  const priceShift = (wNorm - 0.35) * 34 + (l2Food === 'mousse' ? (lNorm - 0.4) * 8 : (0.6 - lNorm) * 12);
+
+  const fmt = v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
+  document.getElementById('l2-m-sweet').textContent = fmt(sweetShift);
+  document.getElementById('l2-m-dense').textContent = fmt(denseShift);
+  document.getElementById('l2-m-sharp').textContent = fmt(sharpShift);
+  document.getElementById('l2-m-price').textContent = fmt(priceShift);
+
+  const verd = document.getElementById('l2-verdict');
+  if (l2Food === 'mousse' && luma >= 75 && curve >= 65) {
+    verd.style.background = 'var(--green-dim)';
+    verd.style.borderColor = 'rgba(76,217,139,0.38)';
+    verd.innerHTML = `🍓 <strong>甜品高反差 + 圆润重器叠加</strong>：高明度白盘最大化草莓慕斯的粉色饱和度，圆润弧线激活 Bouba 甜感映射，厚重器皿直接拉升绵密感与溢价预期（复现 Piqueras-Fiszman 2011 &amp; 2012 效应）。`;
+  } else if (l2Food === 'steak' && luma <= 40 && weight >= 65) {
+    verd.style.background = 'var(--amber-dim)';
+    verd.style.borderColor = 'rgba(232,184,109,0.38)';
+    verd.innerHTML = `🥩 <strong>高端咸鲜硬菜最佳组合</strong>：深色粗陶/岩盘压住环境杂光，把视觉重心锁在和牛美拉德反光油润面上，配合厚重边沿投影将预期溢价拉升 <strong>${fmt(priceShift)}</strong>。`;
+  } else if (weight < 35) {
+    verd.style.background = 'var(--coral-dim)';
+    verd.style.borderColor = 'rgba(240,106,106,0.38)';
+    verd.innerHTML = `⚠️ <strong>轻薄廉价器皿惩罚</strong>：视觉边缘过薄、投影过浅，大脑自动把「轻飘飘」的物理印象迁移成「稀释、用料单薄、不值高价」（密度与溢价预期双双转负）。`;
+  } else {
+    verd.style.background = 'var(--cyan-dim)';
+    verd.style.borderColor = 'rgba(86,204,242,0.32)';
+    verd.innerHTML = `🔬 <strong>实时感官迁移读数</strong>：当前组合下预期甜/柔度偏移 <strong>${fmt(sweetShift)}</strong>、浓稠度 <strong>${fmt(denseShift)}</strong>、心理溢价 <strong>${fmt(priceShift)}</strong>。试着对比极端黑盘 vs 白盘、极轻 vs 极重碗的瞬间变化！`;
+  }
+}
+renderLab2();
+
+// ============================================================
+// LAB 3: ZAMPINI & SPENCE (2004) WEB AUDIO CRISP SYNTHESIZER
+// ============================================================
+const l3Canvas = document.getElementById('lab3-canvas');
+const l3Ctx = l3Canvas.getContext('2d');
+const l3Hf = document.getElementById('l3-hf');
+const l3Vol = document.getElementById('l3-vol');
+let audioCtx = null;
+
+function updateLab3Readout(spectrumBins) {
+  const hf = parseInt(l3Hf.value, 10);   // -14..+12 dB
+  const vol = parseInt(l3Vol.value, 10); // 20..100 %
+
+  document.getElementById('l3-hf-val').textContent =
+    `${hf >= 0 ? '+' : ''}${hf}.0 dB（${hf >= 4 ? '极度酥脆刚出炉' : (hf <= -5 ? '受潮发软闷响' : '日常基准声')}）`;
+  document.getElementById('l3-vol-val').textContent =
+    `${vol}%（${vol >= 70 ? '贴耳近场特写' : (vol <= 40 ? '远距环境声' : '标准距离')}）`;
+
+  const crisp = Math.min(99, Math.max(12, Math.round(52 + hf * 2.6 + (vol - 55) * 0.35)));
+  const fresh = Math.min(98, Math.max(14, Math.round(50 + hf * 2.5 + (vol - 55) * 0.30)));
+
+  document.getElementById('l3-m-crisp').textContent = `${crisp} / 100`;
+  document.getElementById('l3-b-crisp').style.width = `${crisp}%`;
+  document.getElementById('l3-m-fresh').textContent = `${fresh} / 100`;
+  document.getElementById('l3-b-fresh').style.width = `${fresh}%`;
+
+  drawSpectrumCurve(hf, vol, spectrumBins);
+}
+
+function drawSpectrumCurve(hf, vol, liveBins) {
+  const W = l3Canvas.width, H = l3Canvas.height;
+  l3Ctx.clearRect(0, 0, W, H);
+  l3Ctx.fillStyle = '#0e1017';
+  l3Ctx.fillRect(0, 0, W, H);
+
+  const padL = 46, padR = 20, padT = 36, padB = 40;
+  const pW = W - padL - padR, pH = H - padT - padB;
+
+  // Highlight 2kHz - 20kHz target band (log-ish x from 200Hz..20kHz)
+  const fToX = f => padL + pW * ((Math.log10(f) - Math.log10(150)) / (Math.log10(20000) - Math.log10(150)));
+  const x2k = fToX(2000);
+  const x20k = fToX(20000);
+
+  l3Ctx.fillStyle = hf >= 0 ? 'rgba(232, 184, 109, 0.11)' : 'rgba(240, 106, 106, 0.09)';
+  l3Ctx.fillRect(x2k, padT, x20k - x2k, pH);
+
+  // Grid
+  l3Ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  l3Ctx.lineWidth = 1;
+  [250, 500, 1000, 2000, 5000, 10000, 20000].forEach(freq => {
+    const x = fToX(freq);
+    l3Ctx.beginPath(); l3Ctx.moveTo(x, padT); l3Ctx.lineTo(x, padT + pH); l3Ctx.stroke();
+    l3Ctx.fillStyle = '#969db0';
+    l3Ctx.font = '11px -apple-system, sans-serif';
+    l3Ctx.textAlign = 'center';
+    l3Ctx.fillText(freq >= 1000 ? `${freq / 1000}k` : `${freq}`, x, H - 14);
+  });
+
+  // 0 dB reference line
+  const zeroY = padT + pH * 0.52;
+  l3Ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  l3Ctx.setLineDash([4, 4]);
+  l3Ctx.beginPath(); l3Ctx.moveTo(padL, zeroY); l3Ctx.lineTo(padL + pW, zeroY); l3Ctx.stroke();
+  l3Ctx.setLineDash([]);
+
+  // Theoretical High-Shelf Filter Frequency Response Curve
+  l3Ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const frac = i / 120;
+    const freq = Math.pow(10, Math.log10(150) + frac * (Math.log10(20000) - Math.log10(150)));
+    // Smooth sigmoid transition centered around 2000 Hz
+    const shelf = 1 / (1 + Math.exp(-3.4 * (Math.log10(freq) - Math.log10(2000))));
+    const overallDb = (vol - 70) * 0.14;
+    const db = overallDb + hf * shelf;
+    const x = padL + frac * pW;
+    const y = zeroY - (db / 18) * (pH * 0.44);
+    if (i === 0) l3Ctx.moveTo(x, y); else l3Ctx.lineTo(x, y);
+  }
+  l3Ctx.strokeStyle = hf >= 0 ? '#e8b86d' : '#f06a6a';
+  l3Ctx.lineWidth = 3;
+  l3Ctx.stroke();
+
+  // If live FFT bins supplied, draw glowing bars
+  if (liveBins && liveBins.length) {
+    l3Ctx.fillStyle = 'rgba(86, 204, 242, 0.35)';
+    for (let b = 2; b < liveBins.length; b++) {
+      const freq = (b * 44100) / (liveBins.length * 2);
+      if (freq < 150 || freq > 20000) continue;
+      const x = fToX(freq);
+      const amp = liveBins[b] / 255;
+      const barH = amp * pH * 0.85;
+      l3Ctx.fillRect(x - 2, padT + pH - barH, 4, barH);
+    }
+  }
+
+  l3Ctx.fillStyle = '#e8b86d';
+  l3Ctx.font = 'bold 12px -apple-system, sans-serif';
+  l3Ctx.textAlign = 'left';
+  l3Ctx.fillText('2–20 kHz 酥脆关键频段 (Zampini & Spence)', x2k + 8, padT + 18);
+  l3Ctx.fillStyle = '#cfd5e4';
+  l3Ctx.fillText('频谱响应曲线 (dB) · 横轴为对数频率 (Hz)', padL, 20);
+}
+
+function playBiteSound() {
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtor) {
+    alert('当前浏览器不支持 Web Audio API。');
+    return;
+  }
+  if (!audioCtx) audioCtx = new AudioCtor();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const hfGainDb = parseFloat(l3Hf.value);
+  const volNorm = parseFloat(l3Vol.value) / 100;
+  const sr = audioCtx.sampleRate;
+  const dur = 0.36;
+  const len = Math.floor(sr * dur);
+  const buf = audioCtx.createBuffer(1, len, sr);
+  const data = buf.getChannelData(0);
+
+  // Generate crisp micro-fracture crunch bursts (identical raw source for every click!)
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    const macroEnv = Math.exp(-t * 9.5) * (0.45 + 0.55 * Math.sin(t * 48) * Math.sin(t * 48));
+    // Micro crackles every ~6-15ms
+    const crack = (Math.sin(i * 0.043) > 0.88 || Math.sin(i * 0.117) > 0.92) ? 1.8 : 0.42;
+    data[i] = (Math.random() * 2 - 1) * macroEnv * crack;
+  }
+
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+
+  const hp = audioCtx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 180;
+
+  const shelf = audioCtx.createBiquadFilter();
+  shelf.type = 'highshelf';
+  shelf.frequency.value = 2000;
+  shelf.gain.value = hfGainDb;
+
+  const master = audioCtx.createGain();
+  master.gain.value = 0.75 * volNorm;
+
+  const analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+
+  src.connect(hp);
+  hp.connect(shelf);
+  shelf.connect(master);
+  master.connect(analyser);
+  master.connect(audioCtx.destination);
+
+  src.start();
+
+  const bins = new Uint8Array(analyser.frequencyBinCount);
+  let frames = 0;
+  function anim() {
+    analyser.getByteFrequencyData(bins);
+    drawSpectrumCurve(parseInt(l3Hf.value, 10), parseInt(l3Vol.value, 10), bins);
+    frames++;
+    if (frames < 22) requestAnimationFrame(anim);
+    else drawSpectrumCurve(parseInt(l3Hf.value, 10), parseInt(l3Vol.value, 10), null);
+  }
+  anim();
+}
+
+document.getElementById('l3-play').addEventListener('click', playBiteSound);
+document.getElementById('l3-preset-stale').addEventListener('click', () => {
+  l3Hf.value = -12;
+  l3Vol.value = 50;
+  updateLab3Readout(null);
+  playBiteSound();
+});
+document.getElementById('l3-preset-crisp').addEventListener('click', () => {
+  l3Hf.value = 10;
+  l3Vol.value = 85;
+  updateLab3Readout(null);
+  playBiteSound();
+});
+[l3Hf, l3Vol].forEach(el => el.addEventListener('input', () => updateLab3Readout(null)));
+updateLab3Readout(null);
+
+// ============================================================
+// QUIZ
+// ============================================================
+const answers = {
+  q1: {
+    right: 'B',
+    ok: '✅ 正确！Elder & Krishna (2012) 实验 2 证明：视觉描绘效应并不是机械地「朝右就加分」，它通过顺应惯用手放大了心理模拟强度。当食物本身的预期效价为负（如极苦药汁），更顺畅的抓取模拟反而让厌恶感更具体，购买意愿逆转下降！',
+    err: '❌ 回到实验台 1 把食物效价切换到「负向对照：极苦浓缩药汁」试试看！顺手朝向会让受众更容易想象「拿起来喝一口」的厌恶触感，意愿反而下跌。正确答案是 B。'
+  },
+  q2: {
+    right: 'B',
+    ok: '✅ 正确！Piqueras-Fiszman 等人 (2012) 发现白盘对比黑盘让草莓慕斯感知甜度高约 7%–10%、风味强约 13%–15%（而盘子圆/方/三角形状未产生显著差异）；2011 年实验则证明外观相同的重碗让酸奶被感觉浓稠约 +25% 且预期价格更高。',
+    err: '❌ 注意两个经典结论的对应关系：盘子形状在 2012 年草莓慕斯实验里并无显著差异，真正改写甜度的是黑白对比度（白盘胜出），而 2011 年重碗直接把酸奶浓稠度与溢价预期大幅拉高。正确答案是 B。'
+  },
+  q3: {
+    right: 'B',
+    ok: '✅ 正确！Zampini & Spence (2004) 通过实时声学反馈证明，决定大脑评判薯片是否酥脆新鲜的关键声学线索集中在 2 kHz–20 kHz 高频爆裂能量与清晰度，而非超重低音或纯静音文字。',
+    err: '❌ 回到实验台 3 点击「预设 A（-12 dB 高频）」和「预设 B（+10 dB 高频）」亲耳对比一下：真正让口腔产生酥脆感的是 2–20 kHz 高频段瞬态能量，选 B。'
+  }
+};
+
+let lastSummary = '';
+document.getElementById('submit-quiz').addEventListener('click', () => {
+  let score = 0;
+  const picks = [];
+  ['q1', 'q2', 'q3'].forEach((k, idx) => {
+    const sel = document.querySelector(`input[name="${k}"]:checked`);
+    const fb = document.getElementById(`fb-${idx + 1}`);
+    const val = sel ? sel.value : '未作答';
+    picks.push(`Q${idx + 1}:${val}`);
+    if (val === answers[k].right) {
+      score++;
+      fb.className = 'feedback ok';
+      fb.textContent = answers[k].ok;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = answers[k].err;
+    }
+  });
+  const box = document.getElementById('score-box');
+  box.style.display = 'flex';
+  document.getElementById('score-text').textContent = `本次得分：${score} / 3`;
+  lastSummary = `【ZPD Day 06 答题反馈】得分 ${score}/3（${picks.join('，')}）。请帮我更新 learning_log.json 并据此调整明天的认知难度。`;
+  document.getElementById('copy-hint').textContent = score === 3
+    ? '完美掌握！明天可按兴趣切入复杂系统（信息级联与冷启动羊群阈值）或双曲线贴现机制。'
+    : '建议回到上方 3 个实验台对比拖动朝向、盘色/重碗滑块及高频酥脆音频再试一次！';
+});
+
+document.getElementById('copy-quiz').addEventListener('click', async () => {
+  if (!lastSummary) {
+    alert('请先点击「提交并核验答案」哦！');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(lastSummary);
+    document.getElementById('copy-hint').textContent = '已复制到剪贴板！直接粘贴发给 AI 即可同步学习记录。';
+  } catch (e) {
+    prompt('复制下方文本发给 AI：', lastSummary);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Day 04 · 前注意加工与视觉显著性地图</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #14161e;
+    --surface-2: #1c1f2b;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #eef1f7;
+    --muted: #969db0;
+    --amber: #e8b86d;
+    --amber-dim: rgba(232, 184, 109, 0.14);
+    --cyan: #56ccf2;
+    --cyan-dim: rgba(86, 204, 242, 0.12);
+    --coral: #f06a6a;
+    --coral-dim: rgba(240, 106, 106, 0.14);
+    --green: #4cd98b;
+    --green-dim: rgba(76, 217, 139, 0.14);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167, 139, 250, 0.14);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(circle at 14% 0%, rgba(86,204,242,0.08), transparent 44%),
+                radial-gradient(circle at 86% 18%, rgba(232,184,109,0.08), transparent 42%),
+                var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    padding-bottom: 96px;
+  }
+  .container { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 12, 16, 0.84);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1060px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 14px; }
+  .back-link {
+    font-size: 12.5px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+    transition: all 0.2s;
+  }
+  .back-link:hover { color: #fff; border-color: rgba(255,255,255,0.28); }
+  .brand { font-size: 13px; color: var(--amber); font-weight: 600; letter-spacing: 0.05em; text-decoration: none; }
+  .nav-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .nav-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: #fff; }
+
+  /* Hero */
+  .hero { padding: 54px 0 36px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--cyan); background: var(--cyan-dim); border: 1px solid rgba(86,204,242,0.35);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(26px, 4.0vw, 40px);
+    line-height: 1.25; letter-spacing: -0.02em; font-weight: 800;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #ffffff 22%, #56ccf2 60%, #e8b86d 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-lead { font-size: 16.5px; color: #c8cedd; max-width: 880px; margin-bottom: 28px; }
+  .zpd-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+  }
+  .zpd-item-label { font-size: 12px; color: var(--amber); font-weight: 600; margin-bottom: 4px; }
+  .zpd-item-text { font-size: 13.5px; color: var(--muted); }
+
+  /* Sections */
+  section { margin-top: 56px; }
+  .section-tag {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--cyan);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  h2 { font-size: 25px; font-weight: 750; margin-bottom: 16px; color: #fff; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: #f2f4fa; }
+  p { margin-bottom: 14px; color: #cfd5e4; font-size: 15.5px; }
+
+  .formula-box {
+    background: #101219; border: 1px solid rgba(86,204,242,0.24); border-radius: 12px;
+    padding: 15px 18px; margin: 16px 0; font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px; color: #e9f6ff; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+  }
+  .formula-note { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 13px; color: var(--muted); }
+  .callout {
+    border-left: 3px solid var(--amber);
+    background: linear-gradient(90deg, rgba(232,184,109,0.1), transparent);
+    padding: 16px 20px; border-radius: 0 12px 12px 0; margin: 20px 0;
+    font-size: 15px; color: #f6e7cb;
+  }
+
+  .lab-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    margin: 24px 0;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.32);
+  }
+  .lab-header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .lab-title { font-size: 16px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .lab-badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: var(--cyan-dim); color: var(--cyan); font-weight: 600; }
+
+  /* Controls & Buttons */
+  .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .btn {
+    background: var(--surface-2); color: #e2e6f0; border: 1px solid var(--border);
+    padding: 7px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s ease;
+  }
+  .btn:hover { border-color: var(--amber); color: #fff; }
+  .btn.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+  .btn.active-cyan { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+  .btn-primary {
+    background: linear-gradient(135deg, #e8b86d, #d89a45);
+    color: #14110b; border: none; padding: 10px 18px; border-radius: 10px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer; transition: transform 0.15s ease, opacity 0.15s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); opacity: 0.95; }
+
+  .slider-group { margin-bottom: 14px; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 13.5px; color: #d6dceb; margin-bottom: 6px; }
+  .slider-val { font-family: "SF Mono", Menlo, monospace; color: var(--amber); font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 6px; }
+
+  .meter-row { margin-bottom: 13px; }
+  .meter-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  .meter-bar { height: 9px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background 0.25s ease; }
+
+  /* Grids */
+  .grid-2 { display: grid; grid-template-columns: 1.18fr 0.92fr; gap: 22px; align-items: start; }
+  .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid-2, .grid-2-eq { grid-template-columns: 1fr; } }
+
+  .canvas-box {
+    background: #0e1017; border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  canvas { width: 100%; display: block; border-radius: 8px; }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .stat-tile {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px;
+  }
+  .stat-k { font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
+  .stat-v { font-size: 17px; font-weight: 800; color: #fff; font-family: "SF Mono", Menlo, monospace; }
+
+  .verdict-box {
+    padding: 13px 15px; border-radius: 12px; font-size: 13.5px; line-height: 1.65;
+    border: 1px solid var(--border); margin-top: 12px;
+  }
+
+  /* Lab 1 Search Arena */
+  .arena-wrap {
+    position: relative; background: #0c0e14; border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden; user-select: none;
+  }
+  #search-svg { width: 100%; height: auto; display: block; cursor: crosshair; }
+  .arena-hud {
+    display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;
+    background: rgba(255,255,255,0.025); border-bottom: 1px solid var(--border); font-size: 12.5px; color: var(--muted);
+  }
+  .target-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+    border-radius: 999px; background: var(--amber-dim); color: var(--amber); font-weight: 700;
+  }
+
+  /* Two-column taxonomy */
+  .taxonomy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  @media (max-width: 720px) { .taxonomy-grid { grid-template-columns: 1fr; } }
+  .tax-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+  }
+  .tax-card h4 { font-size: 16px; margin-bottom: 8px; color: #fff; }
+
+  /* Comparison Table */
+  .table-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%; border-collapse: collapse; background: var(--surface);
+    border-radius: 14px; overflow: hidden; border: 1px solid var(--border); font-size: 14px;
+  }
+  th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: rgba(255,255,255,0.03); color: var(--amber); font-weight: 700; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+
+  /* Quiz */
+  .quiz-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; margin-top: 20px;
+  }
+  .q-block { padding: 18px 0; border-bottom: 1px solid var(--border); }
+  .q-block:last-of-type { border-bottom: none; }
+  .q-title { font-size: 15.5px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+  .opt-list { display: grid; gap: 9px; }
+  .opt-item {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 10px;
+    background: rgba(255,255,255,0.025); border: 1px solid var(--border); cursor: pointer;
+    font-size: 14px; color: #d5dceb; transition: all 0.16s;
+  }
+  .opt-item:hover { border-color: rgba(232,184,109,0.45); background: rgba(232,184,109,0.05); }
+  .opt-item input { margin-top: 4px; accent-color: var(--amber); }
+  .feedback {
+    margin-top: 10px; font-size: 13.5px; padding: 10px 14px; border-radius: 10px; display: none;
+  }
+  .feedback.ok { display: block; background: var(--green-dim); color: #bdf5d5; border: 1px solid rgba(76,217,139,0.35); }
+  .feedback.err { display: block; background: var(--coral-dim); color: #ffd0d0; border: 1px solid rgba(240,106,106,0.35); }
+  .quiz-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 20px; }
+  .score-box {
+    display: none; margin-top: 16px; padding: 14px 18px; border-radius: 12px;
+    background: var(--cyan-dim); border: 1px solid rgba(86,204,242,0.35);
+    justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+
+  /* References */
+  .ref-list { display: grid; gap: 12px; margin-top: 16px; }
+  .ref-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 18px; font-size: 13.5px; color: var(--muted);
+  }
+  .ref-item a { color: var(--cyan); text-decoration: none; word-break: break-all; }
+  .ref-item a:hover { text-decoration: underline; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 700; margin-right: 6px; }
+  .pill-c { background: var(--cyan-dim); color: var(--cyan); }
+  .pill-a { background: var(--amber-dim); color: var(--amber); }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a class="back-link" href="./index.html">← 学习档案馆</a>
+      <a class="brand" href="#">ZPD · Day 04 / 2026-12-26</a>
+    </div>
+    <div class="nav-links">
+      <a href="#sec-fit">1. FIT 特征整合</a>
+      <a href="#sec-saliency">2. Itti-Koch 显著性地图</a>
+      <a href="#sec-guided">3. 优先级冲突与选择偏置</a>
+      <a href="#sec-transfer">4. 映物视觉迁移</a>
+      <a href="#sec-quiz">5. 原理检验</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <header class="hero">
+    <div class="eyebrow">Vygotsky ZPD · Lv.3 机制与实证模型 · 视觉神经科学 × 信息流注意力</div>
+    <h1>为什么用户刷信息流只给 0.2 秒，你的精致主图却被「背景噪点」抢了第一眼？<br/>——从特征整合理论到 Itti-Koch 视觉显著性地图的注意力劫持机制</h1>
+    <p class="hero-lead">
+      前三天你已经掌握了「大脑如何消解预测误差」（Day 01）、「非线性比例感知」（Day 02）与「为什么真高手靠不可伪造的昂贵信号建立信任」（Day 03）。但如果一张图在滑屏的前 <strong>200 毫秒</strong> 内根本没能把眼球拽停下来，再高级的质感与叙事都来不及进入意识。今天我们把视角拉进视皮层 V1 与顶叶聚光灯：拆解视觉系统在<strong>意识启动之前</strong>究竟按什么数学规则分配第一注视点。
+    </p>
+
+    <div class="zpd-strip">
+      <div>
+        <div class="zpd-item-label">已知锚点（ZPD 下界）</div>
+        <div class="zpd-item-text">商业布光冷暖分离、美团/小红书首图主次控制、韦伯明度差 ΔI/I 与昂贵信号筛选逻辑。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">今日核心增量（ZPD 生长区）</div>
+        <div class="zpd-item-text">Treisman 特征整合理论（弹出 vs 联合搜索斜率）、Itti-Koch 中心-周边拮抗 + 归一化算子 𝒩(·)、Wolfe Guided Search 6.0 与消费选择偏置。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">明日高阶边界（ZPD 上界）</div>
+        <div class="zpd-item-text">信号检测论（SDT: d' 与 β）拆解真能力与判断阈值、或跨模态联觉与具身口感神经机制。</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1 -->
+  <section id="sec-fit">
+    <div class="section-tag">Module 01 · Pre-attentive Processing &amp; Treisman FIT (1980)</div>
+    <h2>一、前注意并行弹出 vs 串行「注意聚光灯」：为什么贴纸一多图就废了？</h2>
+    <p>
+      1980 年，认知心理学家 <strong>Anne Treisman 与 Garry Gelade</strong> 提出了视觉注意力研究的基石——<strong>特征整合理论（Feature Integration Theory, FIT）</strong>。大脑看世界并不是像相机一样整帧同时理解，而是分为速度差十倍的两阶段管线：
+    </p>
+
+    <div class="taxonomy-grid">
+      <div class="tax-card">
+        <span class="pill pill-c">Stage 1 · 0–150 ms</span>
+        <h4>前注意阶段：并行特征图（Feature Maps）</h4>
+        <p style="font-size: 14px; color: var(--muted); margin-bottom: 0;">
+          视皮层 V1–V4 像并排的滤镜工厂，自动且平行地把画面拆解为相互独立的特征维：<strong>亮度对比、红绿/蓝黄拮抗色、朝向角度、运动方向、局部尺度</strong>。只要目标在<strong>单一特征维度</strong>上显著异于背景（例如暗冷调餐桌里唯一一团暖金聚光和牛），大脑无需动用注意力就能「瞬间弹出（Pop-Out）」，搜寻时间几乎不受干扰物数量影响（斜率 <strong>≈ 0–5 ms/个</strong>）。
+        </p>
+      </div>
+      <div class="tax-card">
+        <span class="pill pill-a">Stage 2 · 150–400 ms+</span>
+        <h4>焦点注意阶段：串行特征绑定（Feature Binding）</h4>
+        <p style="font-size: 14px; color: var(--muted); margin-bottom: 0;">
+          一旦目标需要<strong>组合两个以上特征</strong>才能识别（比如「既要是暖金色、又要是 45° 斜切纹理」，而画面里同时散落着大量暖金色标签与 45° 斜切摆件），独立的特征图无法直接定位，必须由顶叶控制<strong>「注意聚光灯（Attention Spotlight）」</strong>在位置总图（Master Map）上<strong>逐个位置串行扫描绑定</strong>。干扰物越多，耗时呈线性暴涨（斜率 <strong>25–45 ms/个</strong>）——而在信息流里，用户根本不会给你 600 ms 去「找主菜」。
+        </p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>⚠️ 摄影与平面排版最隐蔽的「错觉结合（Illusory Conjunctions）」陷阱：</strong><br/>
+      Treisman 在 1980/1982 年实验中证明，当人类在极短曝光下（&lt;200 ms）被超载干扰物包围时，大脑不仅搜得慢，还会把 A 物体的颜色错误地「缝合」到 B 物体的形状上。你在主图角落放了一块高饱和红色折扣角标、又在别处放了精致斜体字，用户快速划过时往往产生廉价混乱的「错觉拼接印象」，根本记不住主菜高级感。
+    </div>
+
+    <!-- LAB 1 -->
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">🧪 实验台 1：真实反应时挑战——单特征「弹出」vs 联合特征「串行」</div>
+        <span class="lab-badge">实测 performance.now() × Treisman 斜率回归</span>
+      </div>
+      <p style="font-size: 14px; color: var(--muted); margin-bottom: 14px;">
+        点击画布里的唯一目标：<span class="target-chip">● 暖琥珀色 + 45° 斜向胶囊</span>。切换搜索模式并改变元素数量 <code>N</code>，系统会精确记录你的真实毫秒级反应时，并实时绘制在右侧 <code>RT × Set Size</code> 斜率曲线上。
+      </p>
+
+      <div class="preset-row">
+        <button class="btn active" id="btn-mode-feature">模式 A：单特征弹出 (Feature Pop-Out)</button>
+        <button class="btn" id="btn-mode-conj">模式 B：联合特征搜寻 (Conjunction Search)</button>
+      </div>
+      <div class="preset-row">
+        <button class="btn active-cyan" data-n="8">N = 8 个元素</button>
+        <button class="btn" data-n="16">N = 16 个元素</button>
+        <button class="btn" data-n="32">N = 32 个元素</button>
+        <button class="btn" data-n="48">N = 48 个元素</button>
+        <button class="btn" id="btn-new-trial" style="border-color: rgba(232,184,109,0.5);">↻ 重抽本轮位置</button>
+        <button class="btn" id="btn-spotlight-sim">🔦 演示串行聚光灯慢放</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="arena-wrap">
+          <div class="arena-hud">
+            <span id="hud-mode">当前：单特征弹出（仅目标为暖琥珀+斜向，其余全为冷青竖向）</span>
+            <span id="hud-timer" style="font-family: monospace; color: var(--amber); font-weight: 700;">等待点击目标…</span>
+          </div>
+          <svg id="search-svg" viewBox="0 0 480 320" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+
+        <div>
+          <div class="canvas-box">
+            <canvas id="rt-chart" width="440" height="235"></canvas>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-tile">
+              <div class="stat-k">最近一次实测反应时</div>
+              <div class="stat-v" id="stat-last-rt">-- ms</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-k">你当前模式的经验斜率</div>
+              <div class="stat-v" id="stat-slope">-- ms/个</div>
+            </div>
+          </div>
+          <div class="verdict-box" id="lab1-verdict" style="background: var(--cyan-dim); border-color: rgba(86,204,242,0.35);">
+            👆 请在左侧画布点击 <strong>暖琥珀色 45° 斜向胶囊</strong>！建议分别在 N=8 和 N=48 下各点一次「模式 A」与「模式 B」，亲眼看看自己的斜率如何从近似水平变成陡峭爬坡。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section id="sec-saliency">
+    <div class="section-tag">Module 02 · Itti, Koch &amp; Niebur (1998) · Nature Reviews Neuroscience (2001)</div>
+    <h2>二、Itti-Koch 视觉显著性地图：为什么「多加两张贴纸」反而让主菜彻底隐身？</h2>
+    <p>
+      1998 年，<strong>Laurent Itti、Christof Koch 与 Ernst Niebur</strong> 提出了计算神经科学史上引用率最高的视觉注意力模型：人类和灵长类动物在前注意阶段，会自下而上计算一张二维的<strong>视觉显著性地图（Saliency Map）</strong>，并由<strong>胜者全得（Winner-Take-All, WTA）</strong>机制选出第一个注视点，随后用<strong>抑制返回（Inhibition of Return, IOR）</strong>短暂压低已看过的位置，推动眼球跳向下一个高显著峰值。
+    </p>
+    <p>
+      这个模型里最反直觉、却最值钱的数学核心不是「谁最亮」，而是<strong>跨特征通道的非线性归一化算子 $\mathcal{N}(\cdot)$</strong>：
+    </p>
+
+    <div class="formula-box">
+      <div><strong>S(x,y) = 1/3 · [ 𝒩(Ī) + 𝒩(C̄) + 𝒩(Ō) ] &nbsp;&nbsp;|&nbsp;&nbsp; 𝒩(M) ∝ (M<sub>max</sub> − m̄)<sup>2</sup></strong></div>
+      <div class="formula-note">单一孤立峰值 (m̄ 低) → 平方放大统治全图；多峰值杂乱 (m̄ 高) → 整条通道被数学自我清零！</div>
+    </div>
+
+    <p>
+      这意味着：一张美食摄影主图即便主菜本身的像素完全没改，只要你在四个角落塞进了高饱和红色角标、发光描边和杂乱配饰，该通道的局部次高峰均值 $\bar{m}$ 就会骤然拉高，$(M_{\max} - \bar{m})^2$ 急剧塌缩——<strong>整个色彩或亮度通道对主菜的引导权重被数学式地「互抑毁灭」了</strong>。
+    </p>
+
+    <!-- LAB 2 -->
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">🔬 实验台 2：真像素级 Itti-Koch 显著性引擎 &amp; 前 700ms 眼动扫视仪</div>
+        <span class="lab-badge">实时 Center-Surround DoG + 𝒩(·) + WTA/IOR</span>
+      </div>
+      <p style="font-size: 14px; color: var(--muted); margin-bottom: 14px;">
+        本实验台并非预设假动画，而是用 JavaScript 读取下方商业构图 Canvas 的真实 RGB 像素，实时计算<strong>亮度拮抗（I）、红绿/蓝黄色彩拮抗（RG/BY）、局部边缘方向（O）</strong>三通道显著性，并执行 Itti-Koch 的 <code>(M - m̄)²</code> 归一化与 4 步 WTA+IOR 眼动追踪。
+      </p>
+
+      <div class="preset-row">
+        <button class="btn active" data-scene="wagyu">🍖 案例 1：暗调聚光和牛（高信噪比构图）</button>
+        <button class="btn" data-scene="ai_clutter">💥 案例 2：AI 杂乱爆款模板（多贴纸互抑）</button>
+        <button class="btn" data-scene="jewelry">💎 案例 3：黑曜石冷调珠宝（高反差焦点）</button>
+      </div>
+      <div class="preset-row">
+        <button class="btn active-cyan" data-view="scanpath">👁️ 视图：原图 + 700ms 扫视路径</button>
+        <button class="btn" data-view="heatmap">🔥 视图：Itti-Koch 综合热力图</button>
+        <button class="btn" data-view="ch_I">☀️ 通道 I（亮度拮抗）</button>
+        <button class="btn" data-view="ch_C">🎨 通道 C（色彩拮抗）</button>
+        <button class="btn" data-view="ch_O">📐 通道 O（方向梯度）</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="canvas-box">
+          <canvas id="saliency-canvas" width="520" height="360"></canvas>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px;">
+            <span>① 0–180ms 首注视点 &nbsp;→&nbsp; ② 180–360ms &nbsp;→&nbsp; ③ 360–540ms &nbsp;→&nbsp; ④ 540–720ms</span>
+            <span id="sal-hero-box-note" style="color: var(--amber);">虚线框 = 商业核心主体区</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="slider-group">
+            <div class="slider-label"><span>主体聚光明度对比 (ΔL)</span><span class="slider-val" id="val-dl">78%</span></div>
+            <input type="range" id="rng-dl" min="15" max="100" value="78" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>主体冷暖色彩拮抗 (ΔC)</span><span class="slider-val" id="val-dc">72%</span></div>
+            <input type="range" id="rng-dc" min="10" max="100" value="72" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>边角促销贴纸 / 文字噪点数量</span><span class="slider-val" id="val-clutter">0 个</span></div>
+            <input type="range" id="rng-clutter" min="0" max="8" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>背景桌面纹理杂乱度</span><span class="slider-val" id="val-bgtex">20%</span></div>
+            <input type="range" id="rng-bgtex" min="5" max="100" value="20" />
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-tile">
+              <div class="stat-k">前 200ms 首注视点 ①</div>
+              <div class="stat-v" id="sal-hit" style="color: var(--green);">命中主体</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-k">主体显著性能量占比</div>
+              <div class="stat-v" id="sal-ratio">--%</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-k">通道归一化抑制系数 𝒩</div>
+              <div class="stat-v" id="sal-norm">--</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-k">前 4 跳扫视序列</div>
+              <div class="stat-v" id="sal-seq" style="font-size: 13.5px;">--</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="lab2-verdict" style="background: var(--green-dim); border-color: rgba(76,217,139,0.35);">
+            正在实时计算像素显著性地图…
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section id="sec-guided">
+    <div class="section-tag">Module 03 · Wolfe Guided Search 6.0 (2021) &amp; Milosavljevic et al. (2012)</div>
+    <h2>三、Guided Search 6.0 优先级地图：为什么「强刺激红标」在无意图时劫持、在有意图时掉价？</h2>
+    <p>
+      纯粹自下而上的 Itti-Koch 显著性地图并不能解释全部人类看图行为——如果你正在饿着肚子找一家南宁炭烤餐厅，你的前额叶会向视皮层下发<strong>自上而下的特征引导（Top-Down Guidance）</strong>，主动增强「焦褐肉质纹理」的权重。<strong>Jeremy Wolfe (2021) 在 Guided Search 6.0</strong> 中正式整合出决定注意优先级的五维方程（核心可简化为底层显著性、任务引导与过往价值经验的加权叠加）：
+    </p>
+
+    <div class="formula-box">
+      <div><strong>Priority(x,y) = w<sub>bottom</sub> · S<sub>bottom-up</sub>(x,y) + w<sub>top</sub> · G<sub>top-down</sub>(x,y) + V<sub>history/value</sub>(x,y)</strong></div>
+      <div class="formula-note">w<sub>top</sub> 低（漫无目的刷信息流）→ 底层物理刺激称王；w<sub>top</sub> 高（精准选店）→ 目标相关性称王</div>
+    </div>
+
+    <p>
+      更关键的是，<strong>Milosavljevic, Navalpakkam, Koch 与 Rangel (2012)</strong> 发表在《Journal of Consumer Psychology》的实证研究证明：当消费者面临<strong>时间压力或高认知负荷</strong>（典型如手指快速滑动的抖音/美团/小红书信息流）、且几个选项在先验偏好上差距不大时，<strong>相对视觉显著性的微小差异会直接扭转最终购买选择（Choice Bias），甚至压倒微弱的原本偏好</strong>！
+    </p>
+
+    <!-- LAB 3 -->
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">🎛️ 实验台 3：Wolfe 优先级地图冲突沙盒 &amp; 消费选择偏置模拟器</div>
+        <span class="lab-badge">Guided Search 6.0 × Milosavljevic (2012)</span>
+      </div>
+
+      <div class="grid-2-eq">
+        <div>
+          <div class="slider-group">
+            <div class="slider-label"><span>用户搜索意图强度 (w<sub>top</sub>)</span><span class="slider-val" id="val-wtop">25% · 漫无目的刷流</span></div>
+            <input type="range" id="rng-wtop" min="0" max="100" value="25" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>红底大字促销贴纸刺激度 (Bottom-Up 劫持力)</span><span class="slider-val" id="val-promo">75%</span></div>
+            <input type="range" id="rng-promo" min="10" max="100" value="75" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>主菜/品牌视觉历史锚定 (Value &amp; History)</span><span class="slider-val" id="val-val">55%</span></div>
+            <input type="range" id="rng-val" min="10" max="100" value="55" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>信息流滑屏时间压力 (Cognitive Load)</span><span class="slider-val" id="val-load">80% · 极速滑屏</span></div>
+            <input type="range" id="rng-load" min="10" max="100" value="80" />
+          </div>
+
+          <div class="meter-row" style="margin-top: 18px;">
+            <div class="meter-label"><span>🥩 主菜核心区 · Priority 胜率</span><span id="p-hero" style="color: var(--green); font-weight: 700;">--%</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-hero" style="background: var(--green);"></div></div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label"><span>🏷️ 促销角标/贴纸 · 劫持率</span><span id="p-sticker" style="color: var(--coral); font-weight: 700;">--%</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-sticker" style="background: var(--coral);"></div></div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label"><span>✨ 背景反光/摆件 · 漏损率</span><span id="p-bg" style="color: var(--amber); font-weight: 700;">--%</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-bg" style="background: var(--amber);"></div></div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label"><span>📈 Milosavljevic 显著性驱动点击转化溢价</span><span id="p-bias" style="color: var(--cyan); font-weight: 700;">--%</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-bias" style="background: var(--cyan);"></div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="canvas-box">
+            <canvas id="guided-canvas" width="460" height="280"></canvas>
+          </div>
+          <div class="verdict-box" id="lab3-verdict" style="background: var(--amber-dim); border-color: rgba(232,184,109,0.35);">
+            调整左侧参数，观察不同滑屏状态下「谁赢得前 200ms 的第一注意力」。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section id="sec-transfer">
+    <div class="section-tag">Module 04 · Practical Transfer</div>
+    <h2>四、跨界迁移：从视觉神经科学到「映物视觉」出图门控与五连图规则</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>神经机制 / 模型</th>
+            <th>传统直觉误区</th>
+            <th>映物视觉 &amp; 五连图可执行动作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Treisman FIT<br/>单特征弹出 vs 联合搜索</strong></td>
+            <td>把美食和背景同时做成高饱和暖色+斜向光影，以为全图都热闹就吸睛。</td>
+            <td>锁定<strong>唯一弹出维度</strong>：主菜给暖金高光（温度感），桌布/器皿严格压成冷青/墨黑消光；严禁背景出现与主菜同色相的高亮反光斑点，把 35ms/项 串行搜索压回 0ms/项 Pop-Out。</td>
+          </tr>
+          <tr>
+            <td><strong>Itti-Koch 归一化<br/>𝒩(M) ∝ (M − m̄)²</strong></td>
+            <td>以为在主图四角贴满“爆款/9.9/好评”贴纸只加信息量、不伤害主菜画面。</td>
+            <td>贴纸与亮字会拉高局部均峰 <code>m̄</code>，直接把主菜特征通道的归一化权重打折！五连图第 1 张门面图坚持<strong>零杂散角标</strong>，优惠/团购信息退守到第 3–5 张次页或克制底栏。</td>
+          </tr>
+          <tr>
+            <td><strong>Guided Search 6.0<br/>&amp; Milosavljevic (2012)</strong></td>
+            <td>把信息流刷图用户当成会停下来看 3 秒钟仔细读文案的理性读者。</td>
+            <td>信息流用户处于高时间压力（低 <code>w<sub>top</sub></code>），相对显著性直接决定点击归属。AI 自动生图后可跑 10ms 级像素显著性检测脚本，若前 2 个 WTA 峰值未落入主菜 Mask，直接自动拦截打回重绘。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 5: QUIZ -->
+  <section id="sec-quiz">
+    <div class="section-tag">Module 05 · Verification &amp; Spaced Feedback</div>
+    <h2>五、核心原理检验（3 题）</h2>
+    <p>完成下方 3 道机制题并点击核验，可一键复制答题摘要发给我，用来更新你的 <code>learning_log.json</code> 掌握度并校准明天的 ZPD 难度。</p>
+
+    <div class="quiz-card">
+      <div class="q-block">
+        <div class="q-title">Q1. 根据 Treisman &amp; Gelade (1980) 的特征整合理论（FIT），假设一张餐饮海报的桌面已经散落着 15 处暖琥珀色点缀和 15 处 45° 斜向高光线条；如果你把核心主菜也设计成「暖琥珀色 + 45° 斜向摆盘」（双特征联合目标），当画面装饰物总数 N 继续翻倍时，观众找到主菜的反应时会发生什么变化？</div>
+        <div class="opt-list">
+          <label class="opt-item"><input type="radio" name="q1" value="A" /> A. 反应时保持恒定（~0 ms/项），因为两个强特征叠加会产生双倍的前注意并行弹出效应</label>
+          <label class="opt-item"><input type="radio" name="q1" value="B" /> B. 反应时随干扰物数量 N 呈线性上升（约 25–45 ms/项），因为目标特征被背景拆散共享，必须动用慢速「注意聚光灯」逐一串行绑定核对</label>
+          <label class="opt-item"><input type="radio" name="q1" value="C" /> C. 反应时反而大幅缩短，因为大脑会在 V1 阶段把所有暖色元素直接合并成单一焦点</label>
+        </div>
+        <div class="feedback" id="fb-1"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title">Q2. 在 Itti, Koch &amp; Niebur (1998) 的视觉显著性算法中，为什么在主图四周额外增加 5 个高饱和的「爆款 / 立减」亮色贴纸，即使主菜区域本身的像素亮度与色彩一毫未改，主菜在显著性地图中的相对统治力仍会急剧暴跌？</div>
+        <div class="opt-list">
+          <label class="opt-item"><input type="radio" name="q2" value="A" /> A. 因为贴纸会触发抑制返回（IOR），导致大脑在 0ms 时就把主菜位置屏蔽掉</label>
+          <label class="opt-item"><input type="radio" name="q2" value="B" /> B. 因为跨通道归一化算子 𝒩(·) ∝ (M<sub>max</sub> − m̄)² 会惩罚存在多个竞争高峰的特征图；多贴纸抬高了局部次高峰均值 m̄，从而压缩了主菜所在的整条特征通道权重</label>
+          <label class="opt-item"><input type="radio" name="q2" value="C" /> C. 因为人类视网膜一次只能解码 RGB 中的单一颜色，贴纸抢光了 R 通道神经元</label>
+        </div>
+        <div class="feedback" id="fb-2"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title">Q3. 结合 Wolfe (2021) Guided Search 6.0 与 Milosavljevic 等人 (2012) 在《Journal of Consumer Psychology》中的实验结论，在什么情境下「微小的相对视觉显著性优势」最容易实质性地左右甚至逆转消费者的最终选择？</div>
+        <div class="opt-list">
+          <label class="opt-item"><input type="radio" name="q3" value="A" /> A. 当消费者毫无时间压力、且手中拿着精确对比参数表反复演算 5 分钟时</label>
+          <label class="opt-item"><input type="radio" name="q3" value="B" /> B. 当消费者处于快速浏览、时间压力/认知负荷较高（自上而下引导较弱），且各备选商品原本的偏好差距不大时，底层视觉显著性差会强烈偏置最终选择</label>
+          <label class="opt-item"><input type="radio" name="q3" value="C" /> C. 任何情况下都无法影响选择，因为前注意显著性只负责眼球转动，与价值决策脑区完全隔离</label>
+        </div>
+        <div class="feedback" id="fb-3"></div>
+      </div>
+
+      <div class="quiz-actions">
+        <button class="btn-primary" id="submit-quiz">提交并核验答案</button>
+        <button class="btn" id="copy-quiz">📋 一键复制答题摘要</button>
+      </div>
+
+      <div class="score-box" id="score-box">
+        <strong id="score-text" style="font-size: 16px; color: #fff;"></strong>
+        <span id="copy-hint" style="font-size: 13px; color: var(--muted);">点击「一键复制答题摘要」粘贴回对话即可记录</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- REFERENCES -->
+  <section id="sec-refs">
+    <div class="section-tag">Verified Academic Sources</div>
+    <h2>六、权威文献与可核实参考来源（5 篇）</h2>
+    <div class="ref-list">
+      <div class="ref-item">
+        <strong>[1] Treisman, A. M., &amp; Gelade, G. (1980).</strong> <em>A feature-integration theory of attention.</em> Cognitive Psychology, 12(1), 97–136. （提出前注意并行特征图、注意聚光灯与单特征弹出 vs 联合搜索斜率分化的经典实验模型）<br/>
+        DOI: <a href="https://doi.org/10.1016/0010-0285(80)90005-5" target="_blank" rel="noopener">https://doi.org/10.1016/0010-0285(80)90005-5</a> &nbsp;|&nbsp;
+        PubMed: <a href="https://pubmed.ncbi.nlm.nih.gov/7351125/" target="_blank" rel="noopener">https://pubmed.ncbi.nlm.nih.gov/7351125/</a>
+      </div>
+      <div class="ref-item">
+        <strong>[2] Itti, L., Koch, C., &amp; Niebur, E. (1998).</strong> <em>A model of saliency-based visual attention for rapid scene analysis.</em> IEEE Transactions on Pattern Analysis and Machine Intelligence, 20(11), 1254–1259. （奠基性提出多尺度中心-周边 DoG 特征金字塔、非线性归一化算子 𝒩(·)、WTA 与抑制返回 IOR 计算框架）<br/>
+        DOI: <a href="https://doi.org/10.1109/34.730558" target="_blank" rel="noopener">https://doi.org/10.1109/34.730558</a>
+      </div>
+      <div class="ref-item">
+        <strong>[3] Itti, L., &amp; Koch, C. (2001).</strong> <em>Computational modelling of visual attention.</em> Nature Reviews Neuroscience, 2(3), 194–203. （系统综述自下而上显著性地图的神经生理学基础与快速场景眼动预测机制）<br/>
+        DOI: <a href="https://doi.org/10.1038/35058500" target="_blank" rel="noopener">https://doi.org/10.1038/35058500</a>
+      </div>
+      <div class="ref-item">
+        <strong>[4] Wolfe, J. M. (2021).</strong> <em>Guided Search 6.0: An updated model of visual search.</em> Psychonomic Bulletin &amp; Review, 28(4), 1060–1092. （整合底层显著性、任务目标引导、过往选择历史与场景语法的优先级地图最新权威框架）<br/>
+        DOI: <a href="https://doi.org/10.3758/s13423-020-01859-9" target="_blank" rel="noopener">https://doi.org/10.3758/s13423-020-01859-9</a> &nbsp;|&nbsp;
+        PMC 全文: <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8965574/" target="_blank" rel="noopener">https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8965574/</a>
+      </div>
+      <div class="ref-item">
+        <strong>[5] Milosavljevic, M., Navalpakkam, V., Koch, C., &amp; Rangel, A. (2012).</strong> <em>Relative visual saliency differences induce sizable bias in consumer choice.</em> Journal of Consumer Psychology, 22(1), 67–74. （实证揭示在快速浏览与认知负荷条件下，相对视觉显著性如何直接偏置消费决策）<br/>
+        DOI: <a href="https://doi.org/10.1016/j.jcps.2011.10.002" target="_blank" rel="noopener">https://doi.org/10.1016/j.jcps.2011.10.002</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+// ============================================================
+// LAB 1: REAL REACTION TIME FEATURE vs CONJUNCTION SEARCH LAB
+// ============================================================
+const svg = document.getElementById('search-svg');
+const rtCanvas = document.getElementById('rt-chart');
+const rtCtx = rtCanvas.getContext('2d');
+
+let searchMode = 'feature'; // 'feature' | 'conj'
+let setSize = 8;
+let trialStart = 0;
+let trialActive = false;
+let spotlightAnim = null;
+const records = { feature: [], conj: [] }; // { n, rt }
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildTrial() {
+  if (spotlightAnim) { cancelAnimationFrame(spotlightAnim); spotlightAnim = null; }
+  svg.innerHTML = '';
+  const cols = setSize <= 8 ? 4 : (setSize <= 16 ? 4 : (setSize <= 32 ? 8 : 8));
+  const rows = Math.ceil(setSize / cols);
+  const padX = 44, padY = 34;
+  const cellW = (480 - padX * 2) / cols;
+  const cellH = (320 - padY * 2) / rows;
+
+  const indices = Array.from({ length: setSize }, (_, i) => i);
+  shuffle(indices);
+  const targetIdx = indices[0];
+
+  const items = [];
+  for (let i = 0; i < setSize; i++) {
+    const r = Math.floor(i / cols);
+    const c = i % cols;
+    const jx = (Math.random() - 0.5) * Math.min(18, cellW * 0.35);
+    const jy = (Math.random() - 0.5) * Math.min(14, cellH * 0.35);
+    const cx = padX + cellW * (c + 0.5) + jx;
+    const cy = padY + cellH * (r + 0.5) + jy;
+
+    const isTarget = (i === targetIdx);
+    let color = '#56ccf2';
+    let angle = 0;
+    if (isTarget) {
+      color = '#e8b86d';
+      angle = 45;
+    } else if (searchMode === 'conj') {
+      if (i % 2 === 0) {
+        color = '#e8b86d'; angle = 0; // Amber vertical
+      } else {
+        color = '#56ccf2'; angle = 45; // Cyan tilted
+      }
+    } else {
+      color = '#56ccf2'; angle = 0; // Uniform Cyan vertical
+    }
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${angle})`);
+    g.style.cursor = 'pointer';
+
+    // Hit target larger invisible circle for easy clicking
+    const hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    hit.setAttribute('r', setSize >= 32 ? '16' : '22');
+    hit.setAttribute('fill', 'transparent');
+    g.appendChild(hit);
+
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    const w = setSize >= 32 ? 9 : 12;
+    const h = setSize >= 32 ? 22 : 28;
+    rect.setAttribute('x', (-w / 2).toFixed(1));
+    rect.setAttribute('y', (-h / 2).toFixed(1));
+    rect.setAttribute('width', w);
+    rect.setAttribute('height', h);
+    rect.setAttribute('rx', (w / 2).toFixed(1));
+    rect.setAttribute('fill', color);
+    rect.setAttribute('opacity', '0.92');
+    g.appendChild(rect);
+
+    g.addEventListener('click', () => {
+      if (!trialActive) return;
+      if (isTarget) {
+        const rt = Math.round(performance.now() - trialStart);
+        trialActive = false;
+        records[searchMode].push({ n: setSize, rt: Math.min(rt, 6000) });
+        document.getElementById('stat-last-rt').textContent = `${rt} ms`;
+        document.getElementById('hud-timer').textContent = `命中！耗时 ${rt} ms`;
+        rect.setAttribute('stroke', '#ffffff');
+        rect.setAttribute('stroke-width', '2.5');
+        drawRTChart();
+        updateLab1Verdict(rt);
+      } else {
+        rect.setAttribute('fill', '#f06a6a');
+        document.getElementById('hud-timer').textContent = '点错干扰物了，继续找「暖琥珀 45° 斜向」！';
+      }
+    });
+
+    svg.appendChild(g);
+    items.push({ cx, cy, isTarget, rect });
+  }
+
+  // Spotlight overlay circle (hidden unless spotlight replay)
+  const spot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  spot.setAttribute('id', 'spotlight-ring');
+  spot.setAttribute('r', '24');
+  spot.setAttribute('fill', 'rgba(232,184,109,0.14)');
+  spot.setAttribute('stroke', '#e8b86d');
+  spot.setAttribute('stroke-width', '2');
+  spot.setAttribute('stroke-dasharray', '4 3');
+  spot.style.display = 'none';
+  spot.style.pointerEvents = 'none';
+  svg.appendChild(spot);
+  svg._items = items;
+  svg._spot = spot;
+
+  trialStart = performance.now();
+  trialActive = true;
+  document.getElementById('hud-timer').textContent = '计时中…请点击目标';
+  document.getElementById('hud-mode').textContent = searchMode === 'feature'
+    ? '当前：单特征弹出（仅目标为暖琥珀+45°，背景全为冷青竖向）'
+    : '当前：联合特征搜寻（暖琥珀竖向 + 冷青45° 混合干扰！）';
+}
+
+function calcSlope(pts) {
+  if (pts.length < 2) return null;
+  const xs = pts.map(p => p.n);
+  const ys = pts.map(p => p.rt);
+  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+  let num = 0, den = 0;
+  for (let i = 0; i < pts.length; i++) {
+    num += (xs[i] - mx) * (ys[i] - my);
+    den += (xs[i] - mx) ** 2;
+  }
+  if (den === 0) return null;
+  return num / den;
+}
+
+function updateLab1Verdict(rt) {
+  const slope = calcSlope(records[searchMode]);
+  const slopeEl = document.getElementById('stat-slope');
+  slopeEl.textContent = slope !== null ? `${slope.toFixed(1)} ms/个` : '需≥2个不同N';
+
+  const v = document.getElementById('lab1-verdict');
+  if (searchMode === 'feature') {
+    v.style.background = 'var(--green-dim)';
+    v.style.borderColor = 'rgba(76,217,139,0.35)';
+    v.innerHTML = `⚡ <strong>前注意弹出完成（${rt} ms）</strong>：无论背景是 8 个还是 48 个，只要目标独占「暖琥珀 / 45°」单维度差异，V1 并行特征图会瞬间把位置推给意识。建议切换到「模式 B 联合搜寻」测试 N=32 或 48 对比！`;
+  } else {
+    v.style.background = 'var(--coral-dim)';
+    v.style.borderColor = 'rgba(240,106,106,0.35)';
+    v.innerHTML = `🔦 <strong>串行聚光灯扫描（${rt} ms）</strong>：当背景同时存在暖色和斜角，你的顶叶聚光灯被迫逐个绑定检验「颜色+朝向」。在商业首图里，多增加一倍同色/同角杂物，就是把用户拖进这种慢速搜索直到他失去耐心划走。`;
+  }
+}
+
+function drawRTChart() {
+  const W = rtCanvas.width, H = rtCanvas.height;
+  rtCtx.clearRect(0, 0, W, H);
+  rtCtx.fillStyle = '#0e1017';
+  rtCtx.fillRect(0, 0, W, H);
+
+  const padL = 48, padR = 18, padT = 20, padB = 34;
+  const pW = W - padL - padR, pH = H - padT - padB;
+  const maxRT = 2600;
+
+  // Grid
+  rtCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  rtCtx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (pH * g) / 4;
+    rtCtx.beginPath(); rtCtx.moveTo(padL, y); rtCtx.lineTo(W - padR, y); rtCtx.stroke();
+    rtCtx.fillStyle = '#7e8599'; rtCtx.font = '11px monospace';
+    rtCtx.fillText(`${Math.round(maxRT * (1 - g / 4))}`, 6, y + 4);
+  }
+  [8, 16, 32, 48].forEach(n => {
+    const x = padL + ((n - 4) / 48) * pW;
+    rtCtx.fillStyle = '#7e8599'; rtCtx.font = '11px monospace';
+    rtCtx.fillText(`N=${n}`, x - 12, H - 12);
+  });
+
+  const toX = n => padL + ((n - 4) / 48) * pW;
+  const toY = rt => padT + pH - Math.min(1, rt / maxRT) * pH;
+
+  // Treisman Theoretical Lines
+  // Feature: ~420 + 2*N
+  rtCtx.setLineDash([5, 4]);
+  rtCtx.strokeStyle = 'rgba(86,204,242,0.5)';
+  rtCtx.lineWidth = 2;
+  rtCtx.beginPath();
+  rtCtx.moveTo(toX(6), toY(420 + 2 * 6));
+  rtCtx.lineTo(toX(50), toY(420 + 2 * 50));
+  rtCtx.stroke();
+
+  // Conjunction: ~480 + 34*N
+  rtCtx.strokeStyle = 'rgba(240,106,106,0.55)';
+  rtCtx.beginPath();
+  rtCtx.moveTo(toX(6), toY(480 + 34 * 6));
+  rtCtx.lineTo(toX(50), toY(480 + 34 * 50));
+  rtCtx.stroke();
+  rtCtx.setLineDash([]);
+
+  // User Empirical Points
+  const drawPts = (pts, color) => {
+    if (!pts.length) return;
+    const sorted = [...pts].sort((a, b) => a.n - b.n);
+    rtCtx.strokeStyle = color; rtCtx.lineWidth = 2.4;
+    rtCtx.beginPath();
+    sorted.forEach((p, idx) => {
+      const x = toX(p.n), y = toY(p.rt);
+      if (idx === 0) rtCtx.moveTo(x, y); else rtCtx.lineTo(x, y);
+    });
+    rtCtx.stroke();
+    sorted.forEach(p => {
+      rtCtx.fillStyle = color;
+      rtCtx.beginPath(); rtCtx.arc(toX(p.n), toY(p.rt), 4.5, 0, Math.PI * 2); rtCtx.fill();
+    });
+  };
+  drawPts(records.feature, '#56ccf2');
+  drawPts(records.conj, '#e8b86d');
+
+  // Legend
+  rtCtx.font = '11px -apple-system, sans-serif';
+  rtCtx.fillStyle = '#56ccf2'; rtCtx.fillText('● 单特征弹出 (理论~2ms/项)', padL + 8, padT + 14);
+  rtCtx.fillStyle = '#f06a6a'; rtCtx.fillText('--- 联合搜索理论 (~34ms/项)', padL + 178, padT + 14);
+  rtCtx.fillStyle = '#e8b86d'; rtCtx.fillText('● 你的联合实测', padL + 8, padT + 30);
+}
+
+document.getElementById('btn-mode-feature').addEventListener('click', () => {
+  searchMode = 'feature';
+  document.getElementById('btn-mode-feature').classList.add('active');
+  document.getElementById('btn-mode-conj').classList.remove('active');
+  buildTrial();
+});
+document.getElementById('btn-mode-conj').addEventListener('click', () => {
+  searchMode = 'conj';
+  document.getElementById('btn-mode-conj').classList.add('active');
+  document.getElementById('btn-mode-feature').classList.remove('active');
+  buildTrial();
+});
+document.querySelectorAll('[data-n]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-n]').forEach(b => b.classList.remove('active-cyan'));
+    btn.classList.add('active-cyan');
+    setSize = parseInt(btn.dataset.n, 10);
+    buildTrial();
+  });
+});
+document.getElementById('btn-new-trial').addEventListener('click', buildTrial);
+
+document.getElementById('btn-spotlight-sim').addEventListener('click', () => {
+  if (!svg._items || !svg._spot) return;
+  if (spotlightAnim) cancelAnimationFrame(spotlightAnim);
+  const items = svg._items;
+  const spot = svg._spot;
+  spot.style.display = 'block';
+  if (searchMode === 'feature') {
+    const t = items.find(it => it.isTarget);
+    spot.setAttribute('cx', t.cx); spot.setAttribute('cy', t.cy);
+    document.getElementById('hud-timer').textContent = '聚光灯直达目标（0ms 串行等待）！';
+    return;
+  }
+  const order = shuffle([...items]);
+  let idx = 0;
+  let lastTick = performance.now();
+  function step(now) {
+    if (now - lastTick >= 110) {
+      lastTick = now;
+      const cur = order[idx];
+      spot.setAttribute('cx', cur.cx);
+      spot.setAttribute('cy', cur.cy);
+      if (cur.isTarget) {
+        document.getElementById('hud-timer').textContent = `聚光灯逐一绑定了 ${idx + 1} 个物体才找到目标 (~${(idx + 1) * 35}ms)`;
+        return;
+      }
+      idx = (idx + 1) % order.length;
+    }
+    spotlightAnim = requestAnimationFrame(step);
+  }
+  spotlightAnim = requestAnimationFrame(step);
+});
+
+buildTrial();
+drawRTChart();
+
+// ============================================================
+// LAB 2: REAL PIXEL-LEVEL ITTI-KOCH SALIENCY MAP ENGINE
+// ============================================================
+const salCanvas = document.getElementById('saliency-canvas');
+const salCtx = salCanvas.getContext('2d');
+const offCanvas = document.createElement('canvas');
+offCanvas.width = 520; offCanvas.height = 360;
+const offCtx = offCanvas.getContext('2d');
+
+let activeScene = 'wagyu'; // 'wagyu' | 'ai_clutter' | 'jewelry'
+let activeView = 'scanpath'; // 'scanpath' | 'heatmap' | 'ch_I' | 'ch_C' | 'ch_O'
+
+const rngDL = document.getElementById('rng-dl');
+const rngDC = document.getElementById('rng-dc');
+const rngClutter = document.getElementById('rng-clutter');
+const rngBgTex = document.getElementById('rng-bgtex');
+
+function renderCommercialScene(ctx, W, H) {
+  const dl = parseFloat(rngDL.value) / 100;
+  const dc = parseFloat(rngDC.value) / 100;
+  const clutter = parseInt(rngClutter.value, 10);
+  const bgTex = parseFloat(rngBgTex.value) / 100;
+
+  // 1. Background (cool slate / dark stone)
+  const bgBase = activeScene === 'jewelry' ? [14, 18, 28] : [20, 26, 36];
+  ctx.fillStyle = `rgb(${bgBase[0]}, ${bgBase[1]}, ${bgBase[2]})`;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle background clutter lines / texture
+  const numLines = Math.round(6 + bgTex * 52);
+  for (let i = 0; i < numLines; i++) {
+    const seed = Math.sin(i * 12.9898) * 43758.5453;
+    const fx = seed - Math.floor(seed);
+    const fy = Math.sin(i * 78.233) * 43758.5453;
+    const y0 = (fy - Math.floor(fy)) * H;
+    const x0 = fx * W;
+    const alpha = 0.04 + bgTex * 0.22;
+    ctx.strokeStyle = activeScene === 'jewelry'
+      ? `rgba(110, 150, 200, ${alpha})`
+      : `rgba(140, 165, 195, ${alpha})`;
+    ctx.lineWidth = 1 + bgTex * 2.2;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0 + 45 * Math.cos(i), y0 + 25 * Math.sin(i * 2));
+    ctx.stroke();
+  }
+
+  // Hero region coordinates (centered slightly left-of-center)
+  const hx = 245, hy = 182;
+
+  // Spotlight falloff
+  const spotR = 165;
+  const gSpot = ctx.createRadialGradient(hx, hy, 18, hx, hy, spotR);
+  const spotAlpha = 0.15 + dl * 0.45;
+  gSpot.addColorStop(0, `rgba(255, 224, 175, ${spotAlpha})`);
+  gSpot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = gSpot;
+  ctx.fillRect(0, 0, W, H);
+
+  if (activeScene === 'jewelry') {
+    // Dark slate pedestal + glowing diamond/gold ring
+    ctx.fillStyle = '#1d2433';
+    ctx.beginPath(); ctx.ellipse(hx, hy + 28, 108, 42, 0, 0, Math.PI * 2); ctx.fill();
+    // Ring band
+    ctx.strokeStyle = `rgb(${Math.round(180 + 75 * dl)}, ${Math.round(150 + 60 * dl)}, ${Math.round(90 - 40 * dc)})`;
+    ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.ellipse(hx, hy + 6, 48, 28, -0.15, 0, Math.PI * 2); ctx.stroke();
+    // Gem highlight
+    const gemLum = Math.round(160 + 95 * dl);
+    ctx.fillStyle = `rgb(${gemLum}, ${Math.round(gemLum * (1 - 0.15 * dc))}, 255)`;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy - 44); ctx.lineTo(hx + 22, hy - 22); ctx.lineTo(hx, hy - 4); ctx.lineTo(hx - 22, hy - 22);
+    ctx.closePath(); ctx.fill();
+    // Specular star
+    ctx.strokeStyle = `rgba(255,255,255,${0.4 + 0.6 * dl})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(hx - 18, hy - 26); ctx.lineTo(hx + 18, hy - 26);
+    ctx.moveTo(hx, hy - 44); ctx.lineTo(hx, hy - 8);
+    ctx.stroke();
+  } else {
+    // Ceramic dark plate
+    ctx.fillStyle = '#12161f';
+    ctx.strokeStyle = 'rgba(130, 155, 190, 0.28)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(hx, hy + 6, 128, 86, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fill();
+
+    // Hero Dish (Wagyu / Sear Steak): warm amber-crimson controlled by dl & dc
+    const rMain = Math.round(145 + 108 * dl);
+    const gMain = Math.round(95 + 75 * dl - 25 * dc);
+    const bMain = Math.round(75 - 50 * dc);
+    ctx.fillStyle = `rgb(${rMain}, ${Math.max(40, gMain)}, ${Math.max(20, bMain)})`;
+    ctx.beginPath();
+    ctx.roundRect(hx - 74, hy - 36, 148, 76, 18);
+    ctx.fill();
+
+    // Sear grill marks (Orientation signal!)
+    ctx.strokeStyle = `rgba(55, 22, 12, ${0.4 + 0.45 * dl})`;
+    ctx.lineWidth = 6;
+    for (let k = -45; k <= 45; k += 22) {
+      ctx.beginPath();
+      ctx.moveTo(hx + k - 14, hy - 30);
+      ctx.lineTo(hx + k + 14, hy + 34);
+      ctx.stroke();
+    }
+    // Specular meat oil highlight
+    ctx.fillStyle = `rgba(255, 240, 200, ${0.22 + 0.65 * dl})`;
+    ctx.beginPath(); ctx.ellipse(hx - 22, hy - 14, 24, 9, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hx + 28, hy + 8, 16, 6, -0.2, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Subtle restrained brand mark (top-left)
+  ctx.fillStyle = 'rgba(220, 226, 240, 0.35)';
+  ctx.font = '600 12px -apple-system, sans-serif';
+  ctx.fillText('YINGWU · CHEF TABLE', 20, 28);
+
+  // Clutter stickers (Red/Neon promo badges around borders!)
+  const stickerCoords = [
+    [418, 46, '9.9抢', '#ff2d46'],
+    [92, 62, '爆款TOP1', '#ff7b00'],
+    [432, 298, '立减50', '#ff2d46'],
+    [82, 296, '必吃榜', '#ffd000'],
+    [430, 168, '限时', '#ff2e93'],
+    [72, 178, '抖音热卖', '#00e5ff'],
+    [260, 42, '今日特惠', '#ff3b30'],
+    [265, 320, '扫码领券', '#ff9500']
+  ];
+  for (let i = 0; i < clutter; i++) {
+    const [sx, sy, label, col] = stickerCoords[i];
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate((i % 2 === 0 ? -1 : 1) * 0.14);
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.roundRect(-52, -20, 104, 40, 8); ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = (col === '#ffd000' || col === '#00e5ff') ? '#111' : '#fff';
+    ctx.font = '800 15px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 0, 1);
+    ctx.restore();
+  }
+}
+
+function computeSaliency(imgData, W, H) {
+  // Downsample to grid GW x GH (e.g. 65 x 45)
+  const GW = 65, GH = 45;
+  const stepX = W / GW, stepY = H / GH;
+  const I = new Float32Array(GW * GH);
+  const RG = new Float32Array(GW * GH);
+  const BY = new Float32Array(GW * GH);
+
+  const d = imgData.data;
+  for (let gy = 0; gy < GH; gy++) {
+    const py = Math.min(H - 1, Math.floor((gy + 0.5) * stepY));
+    for (let gx = 0; gx < GW; gx++) {
+      const px = Math.min(W - 1, Math.floor((gx + 0.5) * stepX));
+      const idx4 = (py * W + px) * 4;
+      const r = d[idx4] / 255, g = d[idx4 + 1] / 255, b = d[idx4 + 2] / 255;
+      const lum = (r + g + b) / 3;
+      I[gy * GW + gx] = lum;
+      const y = (r + g) / 2 - Math.abs(r - g) / 2 - b;
+      RG[gy * GW + gx] = r - g;
+      BY[gy * GW + gx] = b - Math.max(0, y);
+    }
+  }
+
+  // Orientation energy (Sobel-like local gradient magnitude)
+  const O = new Float32Array(GW * GH);
+  for (let gy = 1; gy < GH - 1; gy++) {
+    for (let gx = 1; gx < GW - 1; gx++) {
+      const dx = I[gy * GW + (gx + 1)] - I[gy * GW + (gx - 1)];
+      const dy = I[(gy + 1) * GW + gx] - I[(gy - 1) * GW + gx];
+      O[gy * GW + gx] = Math.sqrt(dx * dx + dy * dy);
+    }
+  }
+
+  function boxAvg(src, rad) {
+    const out = new Float32Array(GW * GH);
+    for (let gy = 0; gy < GH; gy++) {
+      for (let gx = 0; gx < GW; gx++) {
+        let sum = 0, cnt = 0;
+        const y0 = Math.max(0, gy - rad), y1 = Math.min(GH - 1, gy + rad);
+        const x0 = Math.max(0, gx - rad), x1 = Math.min(GW - 1, gx + rad);
+        for (let yy = y0; yy <= y1; yy++) {
+          for (let xx = x0; xx <= x1; xx++) {
+            sum += src[yy * GW + xx]; cnt++;
+          }
+        }
+        out[gy * GW + gx] = sum / cnt;
+      }
+    }
+    return out;
+  }
+
+  function centerSurround(src) {
+    const fine = boxAvg(src, 1);
+    const coarse = boxAvg(src, 6);
+    const diff = new Float32Array(GW * GH);
+    for (let i = 0; i < diff.length; i++) diff[i] = Math.abs(fine[i] - coarse[i]);
+    return diff;
+  }
+
+  // Itti-Koch Normalization N(map): normalize 0..1 then multiply by (M - m_bar)^2
+  function ittiNorm(map) {
+    let maxV = 0;
+    for (let i = 0; i < map.length; i++) if (map[i] > maxV) maxV = map[i];
+    if (maxV < 1e-6) return { norm: map, factor: 0 };
+    const scaled = new Float32Array(map.length);
+    for (let i = 0; i < map.length; i++) scaled[i] = map[i] / maxV;
+
+    // Find local maxima mean m_bar
+    let peakSum = 0, peakCnt = 0;
+    for (let gy = 1; gy < GH - 1; gy++) {
+      for (let gx = 1; gx < GW - 1; gx++) {
+        const v = scaled[gy * GW + gx];
+        if (v > 0.15 &&
+            v >= scaled[gy * GW + gx - 1] && v >= scaled[gy * GW + gx + 1] &&
+            v >= scaled[(gy - 1) * GW + gx] && v >= scaled[(gy + 1) * GW + gx]) {
+          peakSum += v; peakCnt++;
+        }
+      }
+    }
+    const mBar = peakCnt > 1 ? (peakSum - 1.0) / (peakCnt - 1) : 0.1;
+    const factor = Math.pow(Math.max(0.05, 1.0 - mBar), 2);
+    const out = new Float32Array(map.length);
+    for (let i = 0; i < map.length; i++) out[i] = scaled[i] * factor;
+    return { norm: out, factor };
+  }
+
+  const csI = centerSurround(I);
+  const csRG = centerSurround(RG);
+  const csBY = centerSurround(BY);
+  const csC = new Float32Array(GW * GH);
+  for (let i = 0; i < csC.length; i++) csC[i] = (csRG[i] + csBY[i]) * 0.5;
+  const csO = centerSurround(O);
+
+  const nI = ittiNorm(csI);
+  const nC = ittiNorm(csC);
+  const nO = ittiNorm(csO);
+
+  const S = new Float32Array(GW * GH);
+  let maxS = 0;
+  for (let i = 0; i < S.length; i++) {
+    S[i] = (nI.norm[i] + nC.norm[i] + nO.norm[i]) / 3;
+    if (S[i] > maxS) maxS = S[i];
+  }
+  if (maxS > 1e-6) for (let i = 0; i < S.length; i++) S[i] /= maxS;
+
+  // WTA + IOR 4 fixations
+  const Swork = new Float32Array(S);
+  const fixations = [];
+  for (let k = 0; k < 4; k++) {
+    let bestI = 0, bestV = -1;
+    for (let i = 0; i < Swork.length; i++) {
+      if (Swork[i] > bestV) { bestV = Swork[i]; bestI = i; }
+    }
+    const gx = bestI % GW, gy = Math.floor(bestI / GW);
+    fixations.push({ x: (gx + 0.5) * stepX, y: (gy + 0.5) * stepY, val: bestV });
+    // Apply Inhibition of Return (IOR radius ~7 grid cells)
+    for (let yy = 0; yy < GH; yy++) {
+      for (let xx = 0; xx < GW; xx++) {
+        const dist2 = (xx - gx) ** 2 + (yy - gy) ** 2;
+        if (dist2 < 49) Swork[yy * GW + xx] *= (dist2 / 49) * 0.15;
+      }
+    }
+  }
+
+  return { GW, GH, S, chI: nI.norm, chC: nC.norm, chO: nO.norm, avgFactor: (nI.factor + nC.factor + nO.factor) / 3, fixations };
+}
+
+function drawHeatmapGrid(ctx, grid, GW, GH, W, H, tint = 'hot') {
+  let maxV = 0;
+  for (let i = 0; i < grid.length; i++) if (grid[i] > maxV) maxV = grid[i];
+  if (maxV < 1e-6) maxV = 1;
+  const cw = W / GW, ch = H / GH;
+  for (let gy = 0; gy < GH; gy++) {
+    for (let gx = 0; gx < GW; gx++) {
+      const v = Math.min(1, grid[gy * GW + gx] / maxV);
+      if (v < 0.08) continue;
+      let col;
+      if (tint === 'hot') {
+        const r = Math.round(255 * Math.min(1, v * 1.6));
+        const g = Math.round(255 * Math.max(0, (v - 0.35) * 1.4));
+        const b = Math.round(120 * Math.max(0, 0.5 - v));
+        col = `rgba(${r},${g},${b},${0.15 + v * 0.68})`;
+      } else if (tint === 'cyan') {
+        col = `rgba(86,204,242,${0.12 + v * 0.78})`;
+      } else if (tint === 'amber') {
+        col = `rgba(232,184,109,${0.12 + v * 0.78})`;
+      } else {
+        col = `rgba(167,139,250,${0.12 + v * 0.78})`;
+      }
+      ctx.fillStyle = col;
+      ctx.fillRect(gx * cw, gy * ch, cw + 1, ch + 1);
+    }
+  }
+}
+
+function updateSaliencyLab() {
+  const W = 520, H = 360;
+  document.getElementById('val-dl').textContent = `${rngDL.value}%`;
+  document.getElementById('val-dc').textContent = `${rngDC.value}%`;
+  document.getElementById('val-clutter').textContent = `${rngClutter.value} 个`;
+  document.getElementById('val-bgtex').textContent = `${rngBgTex.value}%`;
+
+  renderCommercialScene(offCtx, W, H);
+  const imgData = offCtx.getImageData(0, 0, W, H);
+  const res = computeSaliency(imgData, W, H);
+
+  salCtx.clearRect(0, 0, W, H);
+  salCtx.drawImage(offCanvas, 0, 0);
+
+  if (activeView === 'heatmap') {
+    salCtx.fillStyle = 'rgba(8, 10, 16, 0.45)';
+    salCtx.fillRect(0, 0, W, H);
+    drawHeatmapGrid(salCtx, res.S, res.GW, res.GH, W, H, 'hot');
+  } else if (activeView === 'ch_I') {
+    salCtx.fillStyle = 'rgba(8, 10, 16, 0.62)'; salCtx.fillRect(0, 0, W, H);
+    drawHeatmapGrid(salCtx, res.chI, res.GW, res.GH, W, H, 'amber');
+  } else if (activeView === 'ch_C') {
+    salCtx.fillStyle = 'rgba(8, 10, 16, 0.62)'; salCtx.fillRect(0, 0, W, H);
+    drawHeatmapGrid(salCtx, res.chC, res.GW, res.GH, W, H, 'cyan');
+  } else if (activeView === 'ch_O') {
+    salCtx.fillStyle = 'rgba(8, 10, 16, 0.62)'; salCtx.fillRect(0, 0, W, H);
+    drawHeatmapGrid(salCtx, res.chO, res.GW, res.GH, W, H, 'purple');
+  }
+
+  // Hero bounding box (150..340, 118..246)
+  const heroBox = { x0: 150, x1: 340, y0: 118, y1: 246 };
+  salCtx.strokeStyle = 'rgba(232, 184, 109, 0.55)';
+  salCtx.setLineDash([6, 4]);
+  salCtx.lineWidth = 1.5;
+  salCtx.strokeRect(heroBox.x0, heroBox.y0, heroBox.x1 - heroBox.x0, heroBox.y1 - heroBox.y0);
+  salCtx.setLineDash([]);
+
+  // Draw 4-step WTA+IOR Scanpath
+  if (activeView === 'scanpath' || activeView === 'heatmap') {
+    salCtx.strokeStyle = 'rgba(86, 204, 242, 0.85)';
+    salCtx.lineWidth = 2.4;
+    salCtx.beginPath();
+    res.fixations.forEach((f, idx) => {
+      if (idx === 0) salCtx.moveTo(f.x, f.y); else salCtx.lineTo(f.x, f.y);
+    });
+    salCtx.stroke();
+
+    res.fixations.forEach((f, idx) => {
+      const r = idx === 0 ? 18 : 13;
+      salCtx.fillStyle = idx === 0 ? 'rgba(232, 184, 109, 0.92)' : 'rgba(86, 204, 242, 0.88)';
+      salCtx.beginPath(); salCtx.arc(f.x, f.y, r, 0, Math.PI * 2); salCtx.fill();
+      salCtx.strokeStyle = '#0b0c10'; salCtx.lineWidth = 2; salCtx.stroke();
+      salCtx.fillStyle = '#0b0c10';
+      salCtx.font = '800 12px monospace';
+      salCtx.textAlign = 'center'; salCtx.textBaseline = 'middle';
+      salCtx.fillText(`${idx + 1}`, f.x, f.y + 0.5);
+    });
+  }
+
+  // Metrics
+  const inHero = (f) => f.x >= heroBox.x0 && f.x <= heroBox.x1 && f.y >= heroBox.y0 && f.y <= heroBox.y1;
+  const f1Hit = inHero(res.fixations[0]);
+
+  let heroEnergy = 0, totalEnergy = 0;
+  const cw = W / res.GW, ch = H / res.GH;
+  for (let gy = 0; gy < res.GH; gy++) {
+    for (let gx = 0; gx < res.GW; gx++) {
+      const v = res.S[gy * res.GW + gx];
+      totalEnergy += v;
+      const cx = (gx + 0.5) * cw, cy = (gy + 0.5) * ch;
+      if (cx >= heroBox.x0 && cx <= heroBox.x1 && cy >= heroBox.y0 && cy <= heroBox.y1) heroEnergy += v;
+    }
+  }
+  const ratio = totalEnergy > 0 ? Math.round((heroEnergy / totalEnergy) * 100) : 0;
+
+  const hitEl = document.getElementById('sal-hit');
+  hitEl.textContent = f1Hit ? '✅ 命中主体' : '❌ 被角标劫持';
+  hitEl.style.color = f1Hit ? 'var(--green)' : 'var(--coral)';
+  document.getElementById('sal-ratio').textContent = `${ratio}%`;
+  document.getElementById('sal-norm').textContent = `${res.avgFactor.toFixed(2)}`;
+  document.getElementById('sal-seq').textContent = res.fixations.map((f, i) => `①②③④`[i] + (inHero(f) ? '主' : '外')).join('→');
+
+  const lv = document.getElementById('lab2-verdict');
+  if (f1Hit && res.avgFactor >= 0.35) {
+    lv.style.background = 'var(--green-dim)';
+    lv.style.borderColor = 'rgba(76,217,139,0.35)';
+    lv.innerHTML = `🎯 <strong>黄金首图锁定（0–180ms 命中主体）</strong>：单峰值高信噪比使通道归一化系数保持在 <strong>${res.avgFactor.toFixed(2)}</strong>，前 200ms 第一眼直接落入核心产品区，主体吸收了全图 <strong>${ratio}%</strong> 的显著性能量。`;
+  } else if (!f1Hit) {
+    lv.style.background = 'var(--coral-dim)';
+    lv.style.borderColor = 'rgba(240,106,106,0.35)';
+    lv.innerHTML = `🚨 <strong>注意力被边角噪点劫持！</strong>：虽然主菜像素没变，但四周高饱和贴纸/纹理拉高了均值 <code>m̄</code>，归一化系数塌缩到 <strong>${res.avgFactor.toFixed(2)}</strong>，第一眼（0–180ms）被迫先看边角贴纸！`;
+  } else {
+    lv.style.background = 'var(--amber-dim)';
+    lv.style.borderColor = 'rgba(232,184,109,0.35)';
+    lv.innerHTML = `⚠️ <strong>通道被部分互抑</strong>：第一眼勉强停在主体，但竞争峰值把 𝒩(·) 压低到了 <strong>${res.avgFactor.toFixed(2)}</strong>，主体能量占比仅 <strong>${ratio}%</strong>，建议减少 2 个以上的边角贴纸或压暗桌面背景。`;
+  }
+}
+
+document.querySelectorAll('[data-scene]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-scene]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeScene = btn.dataset.scene;
+    if (activeScene === 'wagyu') {
+      rngDL.value = 78; rngDC.value = 72; rngClutter.value = 0; rngBgTex.value = 20;
+    } else if (activeScene === 'ai_clutter') {
+      rngDL.value = 55; rngDC.value = 48; rngClutter.value = 6; rngBgTex.value = 68;
+    } else {
+      rngDL.value = 88; rngDC.value = 65; rngClutter.value = 0; rngBgTex.value = 15;
+    }
+    updateSaliencyLab();
+  });
+});
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active-cyan'));
+    btn.classList.add('active-cyan');
+    activeView = btn.dataset.view;
+    updateSaliencyLab();
+  });
+});
+[rngDL, rngDC, rngClutter, rngBgTex].forEach(el => el.addEventListener('input', updateSaliencyLab));
+updateSaliencyLab();
+
+// ============================================================
+// LAB 3: GUIDED SEARCH 6.0 & MILOSAVLJEVIC CHOICE BIAS
+// ============================================================
+const gCanvas = document.getElementById('guided-canvas');
+const gCtx = gCanvas.getContext('2d');
+const rngWtop = document.getElementById('rng-wtop');
+const rngPromo = document.getElementById('rng-promo');
+const rngVal = document.getElementById('rng-val');
+const rngLoad = document.getElementById('rng-load');
+
+function updateGuidedLab() {
+  const wTop = parseFloat(rngWtop.value) / 100;
+  const wBot = 1 - 0.65 * wTop;
+  const promo = parseFloat(rngPromo.value) / 100;
+  const val = parseFloat(rngVal.value) / 100;
+  const load = parseFloat(rngLoad.value) / 100;
+
+  document.getElementById('val-wtop').textContent =
+    wTop < 0.35 ? `${Math.round(wTop*100)}% · 漫无目的刷流` :
+    (wTop > 0.7 ? `${Math.round(wTop*100)}% · 精准带着目标搜` : `${Math.round(wTop*100)}% · 半浏览半决策`);
+  document.getElementById('val-promo').textContent = `${Math.round(promo * 100)}%`;
+  document.getElementById('val-val').textContent = `${Math.round(val * 100)}%`;
+  document.getElementById('val-load').textContent =
+    load > 0.65 ? `${Math.round(load*100)}% · 极速滑屏` : `${Math.round(load*100)}% · 从容审视`;
+
+  // Priority scores for 3 regions
+  const sHero = wBot * (0.68 - 0.28 * promo) + wTop * 0.92 + 0.45 * val;
+  const sSticker = wBot * (0.25 + 0.95 * promo) + wTop * (-0.25 * promo) + 0.08;
+  const sBg = wBot * (0.18 + 0.22 * promo) + 0.06;
+
+  const total = Math.max(0.01, sHero + Math.max(0.05, sSticker) + sBg);
+  const pHero = Math.round((sHero / total) * 100);
+  const pSticker = Math.round((Math.max(0.05, sSticker) / total) * 100);
+  const pBg = Math.max(0, 100 - pHero - pSticker);
+
+  // Milosavljevic choice bias: scales with (sHero - sSticker) and cognitive load
+  const heroAdvantage = Math.max(0, (pHero - pSticker) / 100);
+  const choiceBias = Math.round(Math.min(96, 18 + heroAdvantage * (35 + 65 * load)));
+
+  document.getElementById('p-hero').textContent = `${pHero}%`;
+  document.getElementById('bar-hero').style.width = `${pHero}%`;
+  document.getElementById('p-sticker').textContent = `${pSticker}%`;
+  document.getElementById('bar-sticker').style.width = `${pSticker}%`;
+  document.getElementById('p-bg').textContent = `${pBg}%`;
+  document.getElementById('bar-bg').style.width = `${pBg}%`;
+  document.getElementById('p-bias').textContent = `+${choiceBias}%`;
+  document.getElementById('bar-bias').style.width = `${choiceBias}%`;
+
+  // Draw Priority Map Stacked Decomposition Chart
+  const W = gCanvas.width, H = gCanvas.height;
+  gCtx.clearRect(0, 0, W, H);
+  gCtx.fillStyle = '#0e1017'; gCtx.fillRect(0, 0, W, H);
+
+  const regions = [
+    { name: '主菜视觉区', bot: wBot * (0.68 - 0.28 * promo), top: wTop * 0.92, hist: 0.45 * val },
+    { name: '大红促销角标', bot: wBot * (0.25 + 0.95 * promo), top: 0, hist: 0.08 },
+    { name: '背景反光噪点', bot: wBot * (0.18 + 0.22 * promo), top: 0, hist: 0.06 }
+  ];
+
+  const padL = 44, padR = 24, padT = 36, padB = 46;
+  const plotH = H - padT - padB;
+  const maxVal = 1.9;
+  const barW = 78;
+  const gap = (W - padL - padR - barW * 3) / 4;
+
+  // Grid
+  gCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (plotH * g) / 4;
+    gCtx.beginPath(); gCtx.moveTo(padL, y); gCtx.lineTo(W - padR, y); gCtx.stroke();
+  }
+
+  regions.forEach((rg, idx) => {
+    const x = padL + gap + idx * (barW + gap);
+    const hBot = (rg.bot / maxVal) * plotH;
+    const hTop = (rg.top / maxVal) * plotH;
+    const hHist = (rg.hist / maxVal) * plotH;
+
+    let curY = padT + plotH;
+    // Bottom-up
+    gCtx.fillStyle = '#f06a6a';
+    gCtx.fillRect(x, curY - hBot, barW, hBot);
+    curY -= hBot;
+    // Top-down
+    gCtx.fillStyle = '#56ccf2';
+    gCtx.fillRect(x, curY - hTop, barW, hTop);
+    curY -= hTop;
+    // History/Value
+    gCtx.fillStyle = '#e8b86d';
+    gCtx.fillRect(x, curY - hHist, barW, hHist);
+
+    gCtx.fillStyle = '#dce2f0';
+    gCtx.font = '700 12px -apple-system, sans-serif';
+    gCtx.textAlign = 'center';
+    gCtx.fillText(rg.name, x + barW / 2, H - 18);
+  });
+
+  // Legend
+  gCtx.textAlign = 'left'; gCtx.font = '11px -apple-system, sans-serif';
+  gCtx.fillStyle = '#f06a6a'; gCtx.fillText('■ S_bottom-up 底层物理刺激', 24, 20);
+  gCtx.fillStyle = '#56ccf2'; gCtx.fillText('■ G_top-down 找店意图引导', 195, 20);
+  gCtx.fillStyle = '#e8b86d'; gCtx.fillText('■ V_history 品牌历史权重', 350, 20);
+
+  const gv = document.getElementById('lab3-verdict');
+  if (pSticker > pHero) {
+    gv.style.background = 'var(--coral-dim)';
+    gv.style.borderColor = 'rgba(240,106,106,0.35)';
+    gv.innerHTML = `⚠️ <strong>底层显著性反向劫持！</strong>：在低意图刷流（w<sub>top</sub>=${Math.round(wTop*100)}%）下，强刺激红标以 <strong>${pSticker}%</strong> 的胜率抢走第一注视，主菜仅剩 <strong>${pHero}%</strong>——这正是大量高客单门店在信息流里点击低、客单被拉垮的根因。`;
+  } else {
+    gv.style.background = 'var(--green-dim)';
+    gv.style.borderColor = 'rgba(76,217,139,0.35)';
+    gv.innerHTML = `✅ <strong>主菜赢得优先级地图（胜率 ${pHero}%）</strong>：在当前 ${Math.round(load*100)}% 时间压力下，主菜靠纯净显著性差与目标对齐，把 Milosavljevic 选择溢价推升至 <strong>+${choiceBias}%</strong>！`;
+  }
+}
+
+[rngWtop, rngPromo, rngVal, rngLoad].forEach(el => el.addEventListener('input', updateGuidedLab));
+updateGuidedLab();
+
+// ============================================================
+// QUIZ
+// ============================================================
+const answers = {
+  q1: {
+    right: 'B',
+    ok: '✅ 正确！根据 Treisman & Gelade (1980)，当目标与干扰物共享单一特征（暖琥珀 / 45°角）时，前注意平行特征图无法单独锁定目标，必须依靠顶叶聚光灯逐一进行串行特征绑定，反应时斜率飙升至 25–45 ms/项。',
+    err: '❌ 再回顾实验台 1：两个特征一旦被背景拆散共享，就不会产生双倍弹出，而是退化为最慢的「联合搜索（Conjunction Search）」。正确答案是 B。'
+  },
+  q2: {
+    right: 'B',
+    ok: '✅ 正确！Itti-Koch 模型中 𝒩(·) ∝ (M_max − m̄)² 是全局归一化竞争机制。四周亮色贴纸制造了多个局部峰值，拉高了局部均值 m̄，从而压垮主菜通道的整体放大倍率，让第一眼落入边角贴纸。',
+    err: '❌ 注意看实验台 2 的数学公式：问题出在跨通道归一化算子 𝒩(·) 的多峰值互抑效应（B），而不是显存或单色限制。'
+  },
+  q3: {
+    right: 'B',
+    ok: '✅ 正确！Milosavljevic et al. (2012) 证明在快速浏览、时间压力大且选项内在偏好相近时，底层相对显著性差异能产生最强的选择偏置——这正是信息流首图在前 200ms 决胜负的神经经济学根基。',
+    err: '❌ 精读 5 分钟恰恰给了自上而下理性评估充足时间，会削弱底层显著性偏置。最强的显著性偏置发生在快速滑屏与高认知负荷下（B）。'
+  }
+};
+
+let lastSummary = '';
+document.getElementById('submit-quiz').addEventListener('click', () => {
+  let score = 0;
+  const picks = [];
+  ['q1', 'q2', 'q3'].forEach((k, idx) => {
+    const sel = document.querySelector(`input[name="${k}"]:checked`);
+    const fb = document.getElementById(`fb-${idx + 1}`);
+    const val = sel ? sel.value : '未作答';
+    picks.push(`Q${idx + 1}:${val}`);
+    if (val === answers[k].right) {
+      score++;
+      fb.className = 'feedback ok';
+      fb.textContent = answers[k].ok;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = answers[k].err;
+    }
+  });
+  const box = document.getElementById('score-box');
+  box.style.display = 'flex';
+  document.getElementById('score-text').textContent = `本次得分：${score} / 3`;
+  lastSummary = `【ZPD Day 04 答题反馈】得分 ${score}/3（${picks.join('，')}）。请帮我更新 learning_log.json 并据此调整明天的认知难度。`;
+  document.getElementById('copy-hint').textContent = score === 3
+    ? '完美掌握！明天可按兴趣切入 Lv.4（信号检测论 SDT d\' 与 β，或跨模态联觉与具身认知）。'
+    : '建议再滑一滑实验台 2 的贴纸滑块对比 𝒩(·) 数值变化，巩固后即可进阶。';
+});
+
+document.getElementById('copy-quiz').addEventListener('click', async () => {
+  if (!lastSummary) {
+    alert('请先点击「提交并核验答案」哦！');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(lastSummary);
+    document.getElementById('copy-hint').textContent = '已复制到剪贴板！直接粘贴发给 AI 即可同步学习记录。';
+  } catch (e) {
+    prompt('复制下方文本发给 AI：', lastSummary);
+  }
+});
+</script>
+</body>
+</html>

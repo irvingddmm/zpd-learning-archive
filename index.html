@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0c0d11" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="ZPD档案馆" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" href="./assets/favicon.png" />
+<link rel="apple-touch-icon" href="./assets/icon-maskable-512.png" />
+<title>最近发展区（ZPD）每日认知拓展 · 学习档案馆</title>
+<style>
+  :root {
+    --bg: #0c0d11;
+    --card: #15171f;
+    --border: rgba(255,255,255,0.08);
+    --text: #eef0f6;
+    --muted: #9399ab;
+    --accent: #e8b86d;
+    --cyan: #56ccf2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    line-height: 1.65;
+    padding: 48px 24px 80px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  header { margin-bottom: 40px; border-bottom: 1px solid var(--border); padding-bottom: 24px; }
+  .badge {
+    display: inline-block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent); border: 1px solid rgba(232,184,109,0.35); padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;
+  }
+  h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; }
+  .sub { color: var(--muted); font-size: 15px; }
+  .grid { display: grid; gap: 18px; }
+  .card {
+    display: block; text-decoration: none; color: inherit;
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 24px 28px; transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(232,184,109,0.45);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+  }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .day-pill { background: rgba(232,184,109,0.14); color: var(--accent); padding: 2px 10px; border-radius: 999px; font-weight: 600; }
+  .card h2 { font-size: 20px; margin-bottom: 10px; color: #fff; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .tag { font-size: 12px; color: var(--cyan); background: rgba(86,204,242,0.1); padding: 3px 10px; border-radius: 6px; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; text-align: center; }
+  @media (max-width: 600px) {
+    body { padding: 28px 16px 64px; }
+    h1 { font-size: 24px; }
+    .card { padding: 18px 18px; }
+    .card h2 { font-size: 17px; line-height: 1.45; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="badge">Vygotsky ZPD · Daily Cognitive Expansion</div>
+      <h1>最近发展区 · 每日认知拓展档案馆</h1>
+      <p class="sub">每日 10:30 自动生成交互式动态学习网页 · 追踪认知进度 · 永不重复推荐 · 全部记录同步至 <code>learning_log.json</code></p>
+    </header>
+
+    <section class="grid" id="archive-list">
+      <a class="card" href="./2026-12-28_Day06_跨模态对应与具身心理模拟.html">
+        <div class="meta">
+          <span class="day-pill">Day 06</span>
+          <span>2026-12-28</span>
+          <span>难度 Lv.3 · 机制与实证模型</span>
+        </div>
+        <h2>为什么一张「无字菜品图」能让口腔自动分泌唾液，换个勺子朝向还能多卖钱？——从具身心理模拟到跨模态对应的感官迁移机制</h2>
+        <p style="color: var(--muted); font-size: 14px;">包含 3 个交互式实验台（Elder &amp; Krishna 餐具朝向 × 认知负荷反转模拟仪、Spence 黑白盘反差与重碗溢价跨模态沙盒、Zampini 2–20 kHz Web Audio 实时酥脆声合成器）与 3 道原理检验题。</p>
+        <div class="tags">
+          <span class="tag">感官神经科学</span>
+          <span class="tag">具身心理模拟</span>
+          <span class="tag">跨模态对应</span>
+          <span class="tag">Web Audio 脆声合成</span>
+        </div>
+      </a>
+
+      <a class="card" href="./2026-12-27_Day05_信号检测论与判断阈值.html">
+        <div class="meta">
+          <span class="day-pill">Day 05</span>
+          <span>2026-12-27</span>
+          <span>难度 Lv.3 · 机制与实证模型</span>
+        </div>
+        <h2>为什么调严 AI 审片门槛，误报少了却把真大片也误杀了？——从信号检测论（SDT）看「真辨别力 d′」与「松紧判准 c / β」的彻底解耦</h2>
+        <p style="color: var(--muted); font-size: 14px;">包含 3 个交互式实验台（双高斯分布可拖拽阈值 c × 等 d′ ROC 联动沙盒、12 轮真人微弱视觉信号双阶段测验台、1000 张 AI 质检流水线基率悖论与灰色带两段门控仿真器）与 3 道原理检验题。</p>
+        <div class="tags">
+          <span class="tag">认知建模</span>
+          <span class="tag">信号检测论 (SDT)</span>
+          <span class="tag">d′ vs 判准 c/β</span>
+          <span class="tag">贝叶斯最优门控</span>
+        </div>
+      </a>
+
+      <a class="card" href="./2026-12-26_Day04_前注意加工与视觉显著性地图.html">
+        <div class="meta">
+          <span class="day-pill">Day 04</span>
+          <span>2026-12-26</span>
+          <span>难度 Lv.3 · 机制与实证模型</span>
+        </div>
+        <h2>为什么用户刷信息流只给 0.2 秒，你的精致主图却被「背景噪点」抢了第一眼？——从特征整合理论到 Itti-Koch 视觉显著性地图的注意力劫持机制</h2>
+        <p style="color: var(--muted); font-size: 14px;">包含 3 个交互式实验台（FIT 单特征弹出 vs 联合搜索真实反应时实验台、真像素级 Itti-Koch 显著性地图 + 700ms 扫视引擎、Guided Search 6.0 优先级冲突与消费选择偏置沙盒）与 3 道原理检验题。</p>
+        <div class="tags">
+          <span class="tag">视觉神经科学</span>
+          <span class="tag">Treisman FIT</span>
+          <span class="tag">Itti-Koch 显著性地图</span>
+          <span class="tag">Guided Search 6.0</span>
+        </div>
+      </a>
+
+      <a class="card" href="./2026-12-25_Day03_昂贵信号与信任博弈.html">
+        <div class="meta">
+          <span class="day-pill">Day 03</span>
+          <span>2026-12-25</span>
+          <span>难度 Lv.3 · 机制与实证模型</span>
+        </div>
+        <h2>为什么高溢价作品故意留着「高成本的笨细节」，而 AI 越精致越让人不敢买单？——从 Zahavi 累赘原理到 Spence 信号博弈的信任经济学</h2>
+        <p style="color: var(--muted); font-size: 14px;">包含 3 个交互式实验台（Spence 分离/混同均衡博弈画布、视觉与 IP 信号指纹显微镜 + 贝叶斯信任测算器、AI 时代信号通胀 50 轮演化仿真）与 3 道原理检验题。</p>
+        <div class="tags">
+          <span class="tag">信息经济学</span>
+          <span class="tag">Spence 信号博弈</span>
+          <span class="tag">Zahavi 累赘原理</span>
+          <span class="tag">隐性信号 &amp; AI 通胀</span>
+        </div>
+      </a>
+
+      <a class="card" href="./2026-12-24_Day02_韦伯费希纳与史蒂文斯幂定律.html">
+        <div class="meta">
+          <span class="day-pill">Day 02</span>
+          <span>2026-12-24</span>
+          <span>难度 Lv.3 · 机制与实证模型</span>
+        </div>
+        <h2>为什么多加一盏灯只亮了一点点，涨价 20 元却像「抢钱」？——从韦伯-费希纳对数律到史蒂文斯幂定律的非线性感知法则</h2>
+        <p style="color: var(--muted); font-size: 14px;">包含 3 个交互式实验台（商业布光韦伯 JND 临界模拟器、史蒂文斯幂律多模态画布 + Web Audio 响度试听、Monroe 价格 JND 沙盒）与 3 道原理检验题。</p>
+        <div class="tags">
+          <span class="tag">心理物理学</span>
+          <span class="tag">韦伯-费希纳 &amp; JND</span>
+          <span class="tag">史蒂文斯幂定律</span>
+          <span class="tag">行为定价学</span>
+        </div>
+      </a>
+
+      <a class="card" href="./2026-12-23_Day01_预测误差与审美经济学.html">
+        <div class="meta">
+          <span class="day-pill">Day 01</span>
+          <span>2026-12-23</span>
+          <span>难度 Lv.3 · 机制与实证模型</span>
+        </div>
+        <h2>为什么「一眼看懂」和「太前卫」都会被划走？——从加工流畅性到预测误差的审美经济学</h2>
+        <p style="color: var(--muted); font-size: 14px;">包含 3 个交互式实验台（加工流畅性实验室、冯特曲线 × MAYA 实时视觉模拟器、预测误差消解动态波形 + Web Audio 和声体验）与 3 道核心原理检验题。</p>
+        <div class="tags">
+          <span class="tag">实验美学</span>
+          <span class="tag">加工流畅性</span>
+          <span class="tag">冯特曲线 &amp; MAYA</span>
+          <span class="tag">预测加工理论</span>
+        </div>
+      </a>
+    </section>
+
+    <footer>最近发展区（ZPD）每日认知拓展档案馆 · 手机浏览器可「添加到主屏幕」离线阅读</footer>
+  </div>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

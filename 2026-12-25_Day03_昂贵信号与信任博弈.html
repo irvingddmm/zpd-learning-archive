@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Day 03 · 昂贵信号理论与信任博弈经济学</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #14161e;
+    --surface-2: #1c1f2b;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #eef1f7;
+    --muted: #969db0;
+    --amber: #e8b86d;
+    --amber-dim: rgba(232, 184, 109, 0.14);
+    --cyan: #56ccf2;
+    --cyan-dim: rgba(86, 204, 242, 0.12);
+    --coral: #f06a6a;
+    --coral-dim: rgba(240, 106, 106, 0.14);
+    --green: #4cd98b;
+    --green-dim: rgba(76, 217, 139, 0.14);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167, 139, 250, 0.14);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(circle at 14% 0%, rgba(232,184,109,0.08), transparent 44%),
+                radial-gradient(circle at 86% 18%, rgba(86,204,242,0.08), transparent 42%),
+                var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    padding-bottom: 96px;
+  }
+  .container { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 12, 16, 0.82);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1040px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 14px; }
+  .back-link {
+    font-size: 12.5px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+    transition: all 0.2s;
+  }
+  .back-link:hover { color: #fff; border-color: rgba(255,255,255,0.28); }
+  .brand { font-size: 13px; color: var(--amber); font-weight: 600; letter-spacing: 0.05em; text-decoration: none; }
+  .nav-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .nav-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: #fff; }
+
+  /* Hero */
+  .hero { padding: 56px 0 38px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--amber); background: var(--amber-dim); border: 1px solid rgba(232,184,109,0.35);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(26px, 4.1vw, 41px);
+    line-height: 1.24; letter-spacing: -0.02em; font-weight: 800;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #ffffff 25%, #e8b86d 68%, #56ccf2 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-lead { font-size: 16.5px; color: #c8cedd; max-width: 860px; margin-bottom: 28px; }
+  .zpd-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+  }
+  .zpd-item-label { font-size: 12px; color: var(--amber); font-weight: 600; margin-bottom: 4px; }
+  .zpd-item-text { font-size: 13.5px; color: var(--muted); }
+
+  /* Sections */
+  section { margin-top: 56px; }
+  .section-tag {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--cyan);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  h2 { font-size: 25px; font-weight: 750; margin-bottom: 16px; color: #fff; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: #f2f4fa; }
+  p { margin-bottom: 14px; color: #cfd5e4; font-size: 15.5px; }
+
+  .formula-box {
+    background: #101219; border: 1px solid rgba(86,204,242,0.22); border-radius: 12px;
+    padding: 15px 18px; margin: 16px 0; font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 14px; color: #e9f6ff; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+  }
+  .formula-note { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 13px; color: var(--muted); }
+  .callout {
+    border-left: 3px solid var(--amber);
+    background: linear-gradient(90deg, rgba(232,184,109,0.1), transparent);
+    padding: 16px 20px; border-radius: 0 12px 12px 0; margin: 20px 0;
+    font-size: 15px; color: #f6e7cb;
+  }
+
+  .lab-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    margin: 24px 0;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.32);
+  }
+  .lab-header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .lab-title { font-size: 16px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .lab-badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: var(--cyan-dim); color: var(--cyan); font-weight: 600; }
+
+  /* Controls & Buttons */
+  .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .btn {
+    background: var(--surface-2); color: #e2e6f0; border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s ease;
+  }
+  .btn:hover { border-color: var(--amber); color: #fff; }
+  .btn.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+  .btn-primary {
+    background: linear-gradient(135deg, #e8b86d, #d89a45);
+    color: #14110b; border: none; padding: 10px 18px; border-radius: 10px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer; transition: transform 0.15s ease, opacity 0.15s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); opacity: 0.95; }
+
+  .slider-group { margin-bottom: 15px; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 13.5px; color: #d6dceb; margin-bottom: 6px; }
+  .slider-val { font-family: "SF Mono", Menlo, monospace; color: var(--amber); font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 6px; }
+
+  .meter-row { margin-bottom: 14px; }
+  .meter-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .meter-bar { height: 9px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background 0.25s ease; }
+
+  /* Grids */
+  .grid-2 { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 24px; align-items: start; }
+  .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 840px) { .grid-2, .grid-2-eq { grid-template-columns: 1fr; } }
+
+  .canvas-box {
+    background: #0e1017; border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  canvas { width: 100%; display: block; border-radius: 8px; }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .stat-tile {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+  }
+  .stat-k { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+  .stat-v { font-size: 18px; font-weight: 800; color: #fff; font-family: "SF Mono", Menlo, monospace; }
+
+  .verdict-box {
+    padding: 13px 15px; border-radius: 12px; font-size: 13.5px; line-height: 1.65;
+    border: 1px solid var(--border); margin-top: 12px;
+  }
+
+  /* Lab 2: Dual Visual Compare Cards */
+  .compare-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 680px) { .compare-cards { grid-template-columns: 1fr; } }
+  .sig-card {
+    border-radius: 14px; padding: 16px; border: 1px solid var(--border);
+    background: #0f1118; position: relative; transition: border-color 0.2s;
+  }
+  .sig-card.bad { border-color: rgba(240, 106, 106, 0.3); }
+  .sig-card.good { border-color: rgba(76, 217, 139, 0.35); }
+  .sig-tag {
+    display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
+    border-radius: 999px; margin-bottom: 10px;
+  }
+  .sig-tag.bad { background: var(--coral-dim); color: var(--coral); }
+  .sig-tag.good { background: var(--green-dim); color: var(--green); }
+  .sig-title { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+  .sig-desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
+  .sig-cost-chip {
+    font-size: 12px; font-family: "SF Mono", Menlo, monospace; padding: 6px 10px;
+    border-radius: 8px; background: rgba(255,255,255,0.04); color: #dce2f0;
+  }
+
+  /* Two-column taxonomy */
+  .taxonomy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  @media (max-width: 720px) { .taxonomy-grid { grid-template-columns: 1fr; } }
+  .tax-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+  }
+  .tax-card h4 { font-size: 16px; margin-bottom: 8px; color: #fff; }
+
+  /* Comparison Table */
+  .table-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%; border-collapse: collapse; background: var(--surface);
+    border-radius: 14px; overflow: hidden; border: 1px solid var(--border); font-size: 14px;
+  }
+  th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: rgba(255,255,255,0.03); color: var(--amber); font-weight: 700; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+
+  /* Quiz */
+  .quiz-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; margin-top: 20px;
+  }
+  .q-block { padding: 18px 0; border-bottom: 1px solid var(--border); }
+  .q-block:last-of-type { border-bottom: none; }
+  .q-title { font-size: 15.5px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+  .opt-list { display: grid; gap: 9px; }
+  .opt-item {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 10px;
+    background: rgba(255,255,255,0.025); border: 1px solid var(--border); cursor: pointer;
+    font-size: 14px; color: #d5dceb; transition: all 0.16s;
+  }
+  .opt-item:hover { border-color: rgba(232,184,109,0.45); background: rgba(232,184,109,0.05); }
+  .opt-item input { margin-top: 4px; accent-color: var(--amber); }
+  .feedback {
+    margin-top: 10px; font-size: 13.5px; padding: 10px 14px; border-radius: 10px; display: none;
+  }
+  .feedback.ok { display: block; background: var(--green-dim); color: #bdf5d5; border: 1px solid rgba(76,217,139,0.35); }
+  .feedback.err { display: block; background: var(--coral-dim); color: #ffd0d0; border: 1px solid rgba(240,106,106,0.35); }
+  .quiz-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 20px; }
+  .score-box {
+    display: none; margin-top: 16px; padding: 14px 18px; border-radius: 12px;
+    background: var(--cyan-dim); border: 1px solid rgba(86,204,242,0.35);
+    justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+
+  /* References */
+  .ref-list { display: grid; gap: 12px; margin-top: 16px; }
+  .ref-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 15px 18px;
+    font-size: 13.5px; color: #c7cde0;
+  }
+  .ref-item a { color: var(--cyan); text-decoration: none; word-break: break-all; }
+  .ref-item a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a class="back-link" href="./index.html">← 返回档案馆</a>
+      <a class="brand" href="#">ZPD · DAY 03</a>
+    </div>
+    <div class="nav-links">
+      <a href="#sec-origin">累赘与信任悖论</a>
+      <a href="#lab-spence">实验台 1 · Spence 博弈</a>
+      <a href="#sec-subtle">评估 vs 隐性信号</a>
+      <a href="#lab-microscope">实验台 2 · 信任显微镜</a>
+      <a href="#lab-inflation">实验台 3 · AI 信号通胀</a>
+      <a href="#sec-quiz">原理检验</a>
+      <a href="#sec-refs">文献</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container">
+  <header class="hero">
+    <div class="eyebrow">2026-12-25 · 维果茨基最近发展区（ZPD）认知拓展 · 信息经济学 × 进化生物学</div>
+    <h1>为什么高溢价作品故意留着「高成本的笨细节」，而 AI 越精致越让人不敢买单？</h1>
+    <p class="hero-lead">
+      在前两天里，我们分别拆解了「为什么一眼看懂与微悬念决定审美爽感（Day 01）」以及「大脑如何按相对比例与幂律感知光亮与价格（Day 02）」。今天我们直面商业与视觉创作中最反直觉的底层盲区：当买家看不清你的真实内功时，为什么**「低成本的完美」会摧毁信任**，而**「看似多余、难以伪造的高成本笨细节」**反而成了高溢价的唯一通行证？
+    </p>
+    <div class="zpd-strip">
+      <div>
+        <div class="zpd-item-label">你的已知锚点</div>
+        <div class="zpd-item-text">商业摄影实景布光与物理成本、个人 IP 信任转化、AI 视觉批量生成工作流</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">今日跨界新领地</div>
+        <div class="zpd-item-text">Zahavi 累赘原理 · Spence 信号博弈（分离 vs 混同均衡）· Donath 信号分类学 · Berger 隐性信号</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">难度定位 · Lv.3 机制与实证模型</div>
+        <div class="zpd-item-text">从「做更好看」升级为「设计低质模仿者学不起的不对称成本结构」</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1 -->
+  <section id="sec-origin">
+    <div class="section-tag">01 · The Costly Signaling Principle</div>
+    <h2>一、信任的本质不是「说得好听」，而是「假装不起」</h2>
+    <p>
+      假设你是甲方或消费者，面对两份报价差 5 倍的餐饮视觉服务或个人IP咨询：左边和右边的作品集封面都光洁亮丽、构图工整、文案无懈可击。只要「把表面门面做漂亮」的成本几乎为零，低水平模仿者就会蜂拥而至——在信息经济学中，这叫<strong>逆向选择（Adverse Selection）</strong>。
+    </p>
+    <p>
+      1975 年，以色列生物学家 <strong>Amotz Zahavi</strong> 在《理论生物学杂志》提出了一个震惊学界的<strong>累赘原理（Handicap Principle）</strong>：雄孔雀拖着硕大、耗能、极易招来天敌的尾羽，恰恰因为它<strong>对弱者是致命负担</strong>，才向雌孔雀证明了「我强壮到连带着这种累赘都能活下来」；1990 年牛津学者 <strong>Alan Grafen</strong> 用博弈论数学证明：只有当信号的生产成本与发送者的真实质量呈<strong>负相关</strong>（真高手发信号的边际成本显著低于菜鸟）时，诚实信号才能在演化中稳定存在。
+    </p>
+    <p>
+      而在经济学侧，诺奖得主 <strong>Michael Spence (1973)</strong> 在《就业市场信号》中给出了严密的均衡条件：真正把高手与混水摸鱼者拆开的，不是信号本身多有用，而是它满足了<strong>单跨度条件（Single-Crossing Condition）</strong>：
+    </p>
+
+    <div class="formula-box">
+      <span>分离均衡条件：c<sub>L</sub>(s) &gt; ΔV &gt; c<sub>H</sub>(s)</span>
+      <span class="formula-note">ΔV = W<sub>H</sub> − W<sub>L</sub>（市场溢价） · c<sub>H</sub> = 高手发信号成本 · c<sub>L</sub> = 模仿者伪造成本</span>
+    </div>
+
+    <div class="callout">
+      <strong>第一性原理转化：</strong>一份作品或人设要想卖出高溢价，它释放的信号 <em>s</em> 必须同时满足两件事：① <strong>真高手付得起</strong>（ΔV &gt; c<sub>H</sub>(s)，做了有赚头）；② <strong>低质模仿者伪造不起</strong>（c<sub>L</sub>(s) &gt; ΔV，抄了就亏本）。一旦某个曾经高级的视觉套路被 AI 一键抹平了 <em>c<sub>L</sub></em>，它就不再是信号，而是噪音。
+    </div>
+  </section>
+
+  <!-- LAB 1 -->
+  <section id="lab-spence">
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">🧪 实验台 1：Spence 信号博弈与「分离均衡 vs 混同塌缩」模拟器 <span class="lab-badge">Canvas 实时博弈</span></div>
+      </div>
+      <p style="font-size: 14px; color: var(--muted); margin-bottom: 18px;">
+        观察两条成本斜线如何夹出一个<strong>「绿色分离均衡窗口」</strong>。尝试点击「AI 精修降本冲击」预设，看看当模仿者成本 <em>c<sub>L</sub></em> 被压低到接近高手成本 <em>c<sub>H</sub></em> 时，为什么无论你怎么堆砌信号强度 <em>s</em>，市场都会瞬间塌缩成混同低价！
+      </p>
+
+      <div class="preset-row">
+        <button class="btn active" data-spreset="classic">🎓 经典分离均衡（高伪造门槛）</button>
+        <button class="btn" data-spreset="photo">📸 实景光学布光 vs 棚拍套版</button>
+        <button class="btn" data-spreset="ai_crash">🤖 AI 精修降本冲击（混同塌缩）</button>
+        <button class="btn" data-spreset="overkill">🔥 过度累赘亏本区（信号过载）</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="canvas-box">
+          <canvas id="spence-canvas" width="560" height="330"></canvas>
+          <div style="font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap;">
+            <span><span style="color: #4cd98b;">━━</span> 高质者成本 C<sub>H</sub>(s)</span>
+            <span><span style="color: #f06a6a;">━━</span> 模仿者伪造成本 C<sub>L</sub>(s)</span>
+            <span><span style="color: #e8b86d;">┄┄</span> 市场溢价线 ΔV</span>
+            <span><span style="color: rgba(76,217,139,0.5);">■</span> 可分离均衡窗口</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="slider-group">
+            <div class="slider-label"><span>市场品质溢价 ΔV (W<sub>H</sub> − W<sub>L</sub>)</span><span class="slider-val" id="val-dv">¥ 6,000</span></div>
+            <input type="range" id="rng-dv" min="1500" max="12000" step="250" value="6000" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>高手信号边际成本 c<sub>H</sub>（每单位强度）</span><span class="slider-val" id="val-ch">¥ 650</span></div>
+            <input type="range" id="rng-ch" min="200" max="2000" step="50" value="650" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>模仿者伪造边际成本 c<sub>L</sub>（每单位强度）</span><span class="slider-val" id="val-cl">¥ 1,500</span></div>
+            <input type="range" id="rng-cl" min="200" max="2600" step="50" value="1500" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>当前设计的信号投入强度 s</span><span class="slider-val" id="val-s">6.0</span></div>
+            <input type="range" id="rng-s" min="0.5" max="12" step="0.2" value="6.0" />
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-tile">
+              <div class="stat-k">高手净收益 (ΔV − c<sub>H</sub>·s)</div>
+              <div class="stat-v" id="stat-pih">+¥ 2,100</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-k">模仿者净收益 (ΔV − c<sub>L</sub>·s)</div>
+              <div class="stat-v" id="stat-pil">-¥ 3,000</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="spence-verdict"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section id="sec-subtle">
+    <div class="section-tag">02 · Taxonomy & Subtle Signals</div>
+    <h2>二、为什么顶级玩家偏爱「评估信号」与「内行才懂的克制」？</h2>
+    <p>
+      在社交媒体和 AI 生成内容主导的时代，仅仅知道「信号要贵」还不够，你必须分清自己发出的信号属于哪一类。MIT 学者 <strong>Judith Donath (2007)</strong> 在研究线上社交信任时，把信号严格切分为两类：
+    </p>
+
+    <div class="taxonomy-grid">
+      <div class="tax-card" style="border-color: rgba(76,217,139,0.28);">
+        <h4 style="color: var(--green);">✓ 评估信号（Assessment Signals）</h4>
+        <p style="font-size: 14px; color: var(--muted); margin-bottom: 8px;">
+          信号与内在能力之间存在<strong>不可分割的物理/因果绑定</strong>，造假几乎等价于真的练成这种能力。
+        </p>
+        <p style="font-size: 13.5px; color: #dce3f2; margin-bottom: 0;">
+          <strong>典型例：</strong>餐饮实拍中玻璃器皿与汤汁的复杂光学焦散与热气、现场架灯花絮与布光参数逻辑、个人 IP 连续数年的真实踩坑复盘与代码/SOP 原件。
+        </p>
+      </div>
+      <div class="tax-card" style="border-color: rgba(240,106,106,0.28);">
+        <h4 style="color: var(--coral);">✕ 常规信号（Conventional Signals）</h4>
+        <p style="font-size: 14px; color: var(--muted); margin-bottom: 8px;">
+          靠「约定俗成的符号」代表身份，但符号与真实实力<strong>没有物理绑定</strong>，极易被批量伪造。
+        </p>
+        <p style="font-size: 13.5px; color: #dce3f2; margin-bottom: 0;">
+          <strong>典型例：</strong>「高定/资深」文字头衔、AI 一键生成的完美对称白棚产品图、买来的虚高互动量、堆砌金句却无具体场景的口号文案。
+        </p>
+      </div>
+    </div>
+
+    <p>
+      更精妙的一步来自 <strong>Jonah Berger &amp; Morgan Ward (2010)</strong> 在《消费者研究杂志》发表的经典研究<strong>《隐性消费的微妙信号》（Subtle Signals of Inconspicuous Consumption）</strong>：当显性炫耀符号（Loud Signals，如大 Logo、满屏镀金、极高对比度的视觉轰炸）变得人人可用甚至山寨横行时，真正高阶的群体会主动放弃显性信号，转向<strong>只有内行（Insiders）能解码的隐性信号（Subtle Signals）</strong>——比如静奢（Quiet Luxury）的无标极简剪裁、高端餐饮菜单上对产区与火候的克制注解、或视觉排版中极少人懂的负空间留白与色温克制。
+    </p>
+    <p>
+      为什么？因为显性信号虽然能吸引外行围观，却也会顺手招来大量低端模仿者，污染品牌池；而<strong>「内行才懂的隐性昂贵信号」</strong>能用同一套作品，同时完成<strong>向外行隐身（降噪）</strong>和<strong>向高净值内行发射强信任脉冲</strong>的双重任务。
+    </p>
+  </section>
+
+  <!-- LAB 2 -->
+  <section id="lab-microscope">
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">🔬 实验台 2：视觉与个人 IP「信号指纹」显微镜 &amp; 贝叶斯信任测算器 <span class="lab-badge">实景对比 + 概率推演</span></div>
+      </div>
+
+      <div class="preset-row">
+        <button class="btn active" data-mpreset="food">🍽️ 高端餐饮主视觉</button>
+        <button class="btn" data-mpreset="jewelry">💎 珠宝金工细节页</button>
+        <button class="btn" data-mpreset="ip">📱 个人 IP 朋友圈/长图</button>
+        <button class="btn" data-mpreset="quiet">🕶️ 静奢克制 vs 显性炫耀</button>
+      </div>
+
+      <div class="compare-cards" id="compare-cards"></div>
+
+      <div class="grid-2" style="margin-top: 18px;">
+        <div>
+          <div class="slider-group">
+            <div class="slider-label"><span>信号隐性度（内行审美门槛）</span><span class="slider-val" id="val-sub">70%</span></div>
+            <input type="range" id="rng-sub" min="10" max="95" step="5" value="70" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>AI / 抄袭模仿壁垒 (c<sub>L</sub> / c<sub>H</sub> 倍数)</span><span class="slider-val" id="val-bar">3.2x</span></div>
+            <input type="range" id="rng-bar" min="0.8" max="5.0" step="0.2" value="3.2" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>当前赛道真实高手先验比例 π<sub>H</sub></span><span class="slider-val" id="val-pi">20%</span></div>
+            <input type="range" id="rng-pi" min="5" max="60" step="5" value="20" />
+          </div>
+          <div class="verdict-box" id="micro-verdict"></div>
+        </div>
+
+        <div class="canvas-box" style="padding: 18px;">
+          <div style="font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 14px;">受众感知与贝叶斯信任仪表盘</div>
+
+          <div class="meter-row">
+            <div class="meter-label"><span>外行受众一眼惊艳度</span><span id="m-novice">34%</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-novice" style="width: 34%; background: var(--amber);"></div></div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label"><span>高净值内行共鸣与精准筛选度</span><span id="m-insider">82%</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-insider" style="width: 82%; background: var(--cyan);"></div></div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label"><span>假信号渗入率 P(伪装者敢发该信号)</span><span id="m-mimic">16%</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-mimic" style="width: 16%; background: var(--coral);"></div></div>
+          </div>
+          <div class="meter-row" style="margin-bottom: 6px;">
+            <div class="meter-label"><span>后验信任度 P(真高手 | 看到该信号)</span><span id="m-bayes" style="color: var(--green); font-weight: 700;">61%</span></div>
+            <div class="meter-bar"><div class="meter-fill" id="bar-bayes" style="width: 61%; background: var(--green);"></div></div>
+          </div>
+
+          <div style="font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.55;">
+            * 贝叶斯更新：P(H|S) = [P(S|H)·π<sub>H</sub>] / [P(S|H)·π<sub>H</sub> + P(S|L)·(1−π<sub>H</sub>)]。越难被模仿且越精准筛选内行的信号，越能把稀薄的市场信任浓缩为高客单成交。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAB 3 -->
+  <section id="lab-inflation">
+    <div class="lab-card">
+      <div class="lab-header">
+        <div class="lab-title">📈 实验台 3：AI 时代的「信号通胀（Signal Inflation）」50 轮动态演化仿真 <span class="lab-badge">多回合 Agent 模拟</span></div>
+      </div>
+      <p style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">
+        当大模型与生图工具把「精美海报 / 流畅文案」这种曾经昂贵的信号成本降到趋近于零，市场会发生什么？点击下方按钮，实时推演 50 个交易周期内「表面精致信号」如何贬值，以及「不可伪造物理/时间信号」如何接管溢价权。
+      </p>
+
+      <div class="preset-row">
+        <button class="btn-primary" id="btn-run-sim">▶ 运行 50 轮演化</button>
+        <button class="btn" id="btn-ai-shock">⚡ 注入「AI 一键零成本」冲击</button>
+        <button class="btn" id="btn-physical">🛡️ 切换「实拍/时间锁」评估信号</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="canvas-box">
+          <canvas id="inflation-canvas" width="560" height="310"></canvas>
+          <div style="font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap;">
+            <span><span style="color: #f06a6a;">━━</span> 模仿者伪造泛滥率 (%)</span>
+            <span><span style="color: #e8b86d;">━━</span> 表面精致信号溢价指数</span>
+            <span><span style="color: #4cd98b;">━━</span> 不可伪造评估信号溢价指数</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="slider-group">
+            <div class="slider-label"><span>AI 伪造降本速度（对表面精致的冲击）</span><span class="slider-val" id="val-shock">75%</span></div>
+            <input type="range" id="rng-shock" min="10" max="100" step="5" value="75" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>买家识破与市场惩罚灵敏度</span><span class="slider-val" id="val-learn">60%</span></div>
+            <input type="range" id="rng-learn" min="15" max="100" step="5" value="60" />
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-tile">
+              <div class="stat-k">第 50 轮「精致套版」溢价</div>
+              <div class="stat-v" id="sim-polish" style="color: var(--coral);">0.24x</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-k">第 50 轮「评估信号」溢价</div>
+              <div class="stat-v" id="sim-assess" style="color: var(--green);">1.78x</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="sim-verdict"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: SYNTHESIS TABLE -->
+  <section>
+    <div class="section-tag">03 · Strategic Playbook</div>
+    <h2>三、从理论到你的三大主场：昂贵信号设计清单</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>实战主场</th>
+            <th>正在贬值的廉价信号（c<sub>L</sub> → 0）</th>
+            <th>不可伪造的昂贵评估信号（c<sub>L</sub> ≫ ΔV）</th>
+            <th>隐性高净值筛选策略（Subtle Signal）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>高端餐饮 / 珠宝摄影</strong></td>
+            <td>纯白棚均匀打光、AI 一键磨皮锐化、无物理逻辑的炫酷光效</td>
+            <td>真实环境光比下的折射焦散、食物热气与微小自然肌理、现场布光幕后图</td>
+            <td>克制饱和度与大量负空间留白，用极细腻的高光阶调只打动懂行品牌主</td>
+          </tr>
+          <tr>
+            <td><strong>个人 IP 与内容增长</strong></td>
+            <td>AI 洗稿大词、晒虚荣截屏、千篇一律的热点情绪口号</td>
+            <td>具体到毫秒/参数/金额的真实实验复盘、公开可验证的工作流日志</td>
+            <td>不迎合泛流量爽点，保留专业颗粒度与硬核判断边界，主动过滤白嫖粉</td>
+          </tr>
+          <tr>
+            <td><strong>AI 视觉工作流交付</strong></td>
+            <td>单次 Prompt 抽卡成品（客户觉得「我也会写提示词」）</td>
+            <td>跨镜头物理一致性、商业合规级像素修瑕、可控多节点工程化管线</td>
+            <td>把「省掉客户反复返工的确定性」做成前置诊断交付，而非只卖几张图</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 4: QUIZ -->
+  <section id="sec-quiz">
+    <div class="section-tag">04 · Mastery Check</div>
+    <h2>四、核心原理检验（3 题即时核验）</h2>
+    <p>请完成以下 3 道原理应用题。提交后系统会即时给出逐题诊断，并生成可一键复制的答题摘要。</p>
+
+    <div class="quiz-card">
+      <div class="q-block">
+        <div class="q-title">Q1. 根据 Spence 的单跨度条件 c<sub>L</sub>(s) &gt; ΔV &gt; c<sub>H</sub>(s)，当生成式 AI 让低水平模仿者制作「表面极其精致的海报」的成本降到几乎与顶级摄影师一样低（c<sub>L</sub> ≈ c<sub>H</sub>）时，会发生什么？</div>
+        <div class="opt-list">
+          <label class="opt-item"><input type="radio" name="q1" value="A" /> A. 只要顶级摄影师把海报再调得更锐利、对比度更高，就能重新拉出分离均衡</label>
+          <label class="opt-item"><input type="radio" name="q1" value="B" /> B. 表面精致度退化为无效信号并塌缩成「混同均衡」，市场溢价消失；必须迁移到模仿者仍付不起的新评估信号</label>
+          <label class="opt-item"><input type="radio" name="q1" value="C" /> C. 买家会自动提升对所有 AI 海报的出价，因为整个市场的平均审美提高了</label>
+        </div>
+        <div class="feedback" id="fb-1"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title">Q2. 在商业餐饮/珠宝实拍中，有时故意保留现场布光花絮、食材微小的自然不规则肌理，反而比「零瑕疵的 AI 完美渲染图」更能促成高客单价成交。结合 Zahavi 与 Donath 的理论，最准确的解释是？</div>
+        <div class="opt-list">
+          <label class="opt-item"><input type="radio" name="q2" value="A" /> A. 因为人类视觉系统讨厌任何对称与光滑的表面</label>
+          <label class="opt-item"><input type="radio" name="q2" value="B" /> B. 这些细节是与真实物理拍摄过程绑定的「评估信号」，具有高伪造门槛，能向买家证明交付过程真实且不可轻易抄袭</label>
+          <label class="opt-item"><input type="radio" name="q2" value="C" /> C. 属于成本极低的「常规信号」，主要用来节省后期修图时间</label>
+        </div>
+        <div class="feedback" id="fb-2"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-title">Q3. 依据 Berger &amp; Ward (2010) 的「隐性信号（Subtle Signals）」研究，为什么顶级高客单个人 IP 或静奢品牌往往克制使用「显性炫耀标签与大字报」，甚至显得有些「外行看不懂」？</div>
+        <div class="opt-list">
+          <label class="opt-item"><input type="radio" name="q3" value="A" /> A. 因为显性大字报成本太高，隐性信号排版可以省钱</label>
+          <label class="opt-item"><input type="radio" name="q3" value="B" /> B. 隐性信号利用文化/审美解码门槛，既避免与泛滥的显性模仿者混为一谈，又能在目标高净值内行中精确建立身份识别与高信任度</label>
+          <label class="opt-item"><input type="radio" name="q3" value="C" /> C. 因为外行群体已经完全丧失了对视觉信号的感知能力</label>
+        </div>
+        <div class="feedback" id="fb-3"></div>
+      </div>
+
+      <div class="quiz-actions">
+        <button class="btn-primary" id="submit-quiz">提交并核验答案</button>
+        <button class="btn" id="copy-quiz">📋 一键复制答题摘要</button>
+      </div>
+
+      <div class="score-box" id="score-box">
+        <div style="font-weight: 700; color: #fff;" id="score-text">本次得分：0 / 3</div>
+        <div style="font-size: 13px; color: var(--muted);" id="copy-hint">点击「一键复制答题摘要」可发给 AI 同步学习档案。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: REFERENCES -->
+  <section id="sec-refs">
+    <div class="section-tag">05 · Verified Academic References</div>
+    <h2>五、可核实权威参考来源</h2>
+    <div class="ref-list">
+      <div class="ref-item">
+        <strong>[1] Spence, M. (1973).</strong> "Job Market Signaling." <em>The Quarterly Journal of Economics</em>, 87(3), 355–374.<br />
+        DOI 链接：<a href="https://doi.org/10.2307/1882010" target="_blank" rel="noopener">https://doi.org/10.2307/1882010</a>
+      </div>
+      <div class="ref-item">
+        <strong>[2] Zahavi, A. (1975).</strong> "Mate Selection—A Selection for a Handicap." <em>Journal of Theoretical Biology</em>, 53(1), 205–214.<br />
+        DOI 链接：<a href="https://doi.org/10.1016/0022-5193(75)90111-3" target="_blank" rel="noopener">https://doi.org/10.1016/0022-5193(75)90111-3</a>
+      </div>
+      <div class="ref-item">
+        <strong>[3] Grafen, A. (1990).</strong> "Biological Signals as Handicaps." <em>Journal of Theoretical Biology</em> (1990).<br />
+        DOI 链接：<a href="https://doi.org/10.1016/s0022-5193(05)80088-8" target="_blank" rel="noopener">https://doi.org/10.1016/s0022-5193(05)80088-8</a>
+      </div>
+      <div class="ref-item">
+        <strong>[4] Donath, J. (2007).</strong> "Signals in Social Supernets." <em>Journal of Computer-Mediated Communication</em>, 13(1), October 2007.<br />
+        DOI 链接：<a href="https://doi.org/10.1111/j.1083-6101.2007.00394.x" target="_blank" rel="noopener">https://doi.org/10.1111/j.1083-6101.2007.00394.x</a>
+      </div>
+      <div class="ref-item">
+        <strong>[5] Berger, J., &amp; Ward, M. (2010).</strong> "Subtle Signals of Inconspicuous Consumption." <em>Journal of Consumer Research</em>, 37(4), 555–569.<br />
+        DOI 链接：<a href="https://doi.org/10.1086/655445" target="_blank" rel="noopener">https://doi.org/10.1086/655445</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ========== LAB 1: SPENCE SIGNALING GAME SIMULATOR ==========
+const spCanvas = document.getElementById('spence-canvas');
+const spCtx = spCanvas.getContext('2d');
+const rngDv = document.getElementById('rng-dv');
+const rngCh = document.getElementById('rng-ch');
+const rngCl = document.getElementById('rng-cl');
+const rngS = document.getElementById('rng-s');
+const sPresets = document.querySelectorAll('[data-spreset]');
+
+function fmtRMB(v) {
+  const sign = v >= 0 ? '+' : '-';
+  return `${sign}¥ ${Math.abs(Math.round(v)).toLocaleString('en-US')}`;
+}
+
+function updateSpence() {
+  const dv = parseFloat(rngDv.value);
+  const ch = parseFloat(rngCh.value);
+  const cl = parseFloat(rngCl.value);
+  const s = parseFloat(rngS.value);
+
+  document.getElementById('val-dv').textContent = `¥ ${dv.toLocaleString('en-US')}`;
+  document.getElementById('val-ch').textContent = `¥ ${ch}`;
+  document.getElementById('val-cl').textContent = `¥ ${cl}`;
+  document.getElementById('val-s').textContent = s.toFixed(1);
+
+  const piH = dv - ch * s;
+  const piL = dv - cl * s;
+  const elPiH = document.getElementById('stat-pih');
+  const elPiL = document.getElementById('stat-pil');
+  elPiH.textContent = fmtRMB(piH);
+  elPiL.textContent = fmtRMB(piL);
+  elPiH.style.color = piH > 0 ? 'var(--green)' : 'var(--coral)';
+  elPiL.style.color = piL > 0 ? 'var(--amber)' : 'var(--muted)';
+
+  const sMin = dv / cl;
+  const sMax = dv / ch;
+  const canSeparate = cl > ch;
+  const verdict = document.getElementById('spence-verdict');
+
+  if (!canSeparate) {
+    verdict.style.background = 'var(--coral-dim)';
+    verdict.style.borderColor = 'rgba(240,106,106,0.35)';
+    verdict.innerHTML = `🚨 <strong>单跨度条件失效（c<sub>L</sub> ≤ c<sub>H</sub>）</strong>：模仿者伪造该信号的成本甚至不高于你！无论你把信号强度 s 拉到多高，模仿者都能跟进，市场塌缩为<strong>混同均衡（Pooling）</strong>，高溢价无法成立。`;
+  } else if (s >= sMin && s <= sMax) {
+    verdict.style.background = 'var(--green-dim)';
+    verdict.style.borderColor = 'rgba(76,217,139,0.35)';
+    verdict.innerHTML = `✅ <strong>完美命中「分离均衡窗口」[${sMin.toFixed(1)}, ${sMax.toFixed(1)}]</strong>：在此强度 s = ${s.toFixed(1)} 下，高手净赚 <strong>${fmtRMB(piH)}</strong>，而模仿者若硬抄会净亏 <strong>${fmtRMB(piL)}</strong>，自动被淘汰出局！`;
+  } else if (s < sMin) {
+    verdict.style.background = 'var(--amber-dim)';
+    verdict.style.borderColor = 'rgba(232,184,109,0.35)';
+    verdict.innerHTML = `⚠️ <strong>信号太弱（s = ${s.toFixed(1)} &lt; ${sMin.toFixed(1)}）→ 陷入混同均衡</strong>：门槛太低，模仿者发这个信号也能净赚 <strong>${fmtRMB(piL)}</strong>，买家分不清真假高手！请向右拉高信号强度 s 进入绿色分离窗口。`;
+  } else {
+    verdict.style.background = 'var(--coral-dim)';
+    verdict.style.borderColor = 'rgba(240,106,106,0.35)';
+    verdict.innerHTML = `🔥 <strong>过度累赘亏本区（s = ${s.toFixed(1)} &gt; ${sMax.toFixed(1)}）</strong>：虽然模仿者不敢抄，但连真高手自己也净亏 <strong>${fmtRMB(piH)}</strong>——为了证明自己而把利润烧光了。`;
+  }
+
+  // Draw Canvas
+  const W = spCanvas.width, H = spCanvas.height;
+  spCtx.clearRect(0, 0, W, H);
+  spCtx.fillStyle = '#0e1017';
+  spCtx.fillRect(0, 0, W, H);
+
+  const padL = 58, padR = 22, padT = 26, padB = 38;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const maxS = 12;
+  const maxY = Math.max(14000, dv * 1.45);
+
+  const toX = sv => padL + (sv / maxS) * plotW;
+  const toY = yv => padT + plotH - Math.min(1.05, Math.max(0, yv / maxY)) * plotH;
+
+  // Separating window highlight
+  if (canSeparate && sMin < maxS) {
+    const x1 = toX(sMin);
+    const x2 = toX(Math.min(maxS, sMax));
+    if (x2 > x1) {
+      spCtx.fillStyle = 'rgba(76, 217, 139, 0.13)';
+      spCtx.fillRect(x1, padT, x2 - x1, plotH);
+      spCtx.fillStyle = '#7de9ad';
+      spCtx.font = 'bold 11px sans-serif';
+      spCtx.fillText('分离均衡窗口', Math.min(x2 - 74, x1 + 6), padT + 16);
+    }
+  }
+
+  // Grid
+  spCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  spCtx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i) / 4;
+    spCtx.beginPath(); spCtx.moveTo(padL, y); spCtx.lineTo(W - padR, y); spCtx.stroke();
+    const labelV = Math.round(maxY * (1 - i / 4) / 1000);
+    spCtx.fillStyle = '#7e8599';
+    spCtx.font = '11px monospace';
+    spCtx.fillText(`${labelV}k`, 16, y + 4);
+  }
+  for (let t = 0; t <= 12; t += 3) {
+    const x = toX(t);
+    spCtx.fillStyle = '#7e8599';
+    spCtx.fillText(`${t}`, x - 4, H - 14);
+  }
+  spCtx.fillText('信号强度 s →', padL + plotW / 2 - 42, H - 14);
+
+  // Delta V horizontal dashed line
+  spCtx.save();
+  spCtx.setLineDash([6, 4]);
+  spCtx.strokeStyle = '#e8b86d';
+  spCtx.lineWidth = 2;
+  spCtx.beginPath();
+  spCtx.moveTo(padL, toY(dv));
+  spCtx.lineTo(W - padR, toY(dv));
+  spCtx.stroke();
+  spCtx.restore();
+
+  // C_L(s) line
+  spCtx.strokeStyle = '#f06a6a';
+  spCtx.lineWidth = 2.6;
+  spCtx.beginPath();
+  spCtx.moveTo(toX(0), toY(0));
+  spCtx.lineTo(toX(maxS), toY(cl * maxS));
+  spCtx.stroke();
+
+  // C_H(s) line
+  spCtx.strokeStyle = '#4cd98b';
+  spCtx.lineWidth = 2.8;
+  spCtx.beginPath();
+  spCtx.moveTo(toX(0), toY(0));
+  spCtx.lineTo(toX(maxS), toY(ch * maxS));
+  spCtx.stroke();
+
+  // Current s vertical line & dots
+  const cx = toX(s);
+  spCtx.save();
+  spCtx.setLineDash([3, 3]);
+  spCtx.strokeStyle = 'rgba(86,204,242,0.75)';
+  spCtx.lineWidth = 1.6;
+  spCtx.beginPath();
+  spCtx.moveTo(cx, padT);
+  spCtx.lineTo(cx, padT + plotH);
+  spCtx.stroke();
+  spCtx.restore();
+
+  [
+    { y: ch * s, color: '#4cd98b' },
+    { y: cl * s, color: '#f06a6a' }
+  ].forEach(pt => {
+    const py = toY(pt.y);
+    spCtx.fillStyle = pt.color;
+    spCtx.beginPath(); spCtx.arc(cx, py, 5.5, 0, Math.PI * 2); spCtx.fill();
+    spCtx.strokeStyle = '#fff'; spCtx.lineWidth = 1.6; spCtx.stroke();
+  });
+}
+
+[rngDv, rngCh, rngCl, rngS].forEach(el => el.addEventListener('input', () => {
+  sPresets.forEach(b => b.classList.remove('active'));
+  updateSpence();
+}));
+
+sPresets.forEach(btn => {
+  btn.addEventListener('click', () => {
+    sPresets.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const p = btn.dataset.spreset;
+    if (p === 'classic') { rngDv.value = 6000; rngCh.value = 650; rngCl.value = 1500; rngS.value = 6.0; }
+    else if (p === 'photo') { rngDv.value = 8000; rngCh.value = 750; rngCl.value = 2100; rngS.value = 6.4; }
+    else if (p === 'ai_crash') { rngDv.value = 6000; rngCh.value = 650; rngCl.value = 500; rngS.value = 6.0; }
+    else { rngDv.value = 6000; rngCh.value = 900; rngCl.value = 1700; rngS.value = 9.0; }
+    updateSpence();
+  });
+});
+updateSpence();
+
+// ========== LAB 2: SIGNAL MICROSCOPE & BAYESIAN TRUST ==========
+const compareData = {
+  food: {
+    bad: {
+      tag: '✕ 常规廉价信号（cL ≈ 0）',
+      title: 'AI 完美对称塑料感布光',
+      desc: '零瑕疵摆盘、无物理逻辑的高光、全网可套用的「高级黑金」Preset。外行第一眼觉得好看，但餐饮老板担心「图物不符」。',
+      cost: '伪造成本：15 分钟 Prompt 抽卡 · 评估度 12%',
+      sub: 25, bar: 1.0, pi: 20
+    },
+    good: {
+      tag: '✓ 昂贵评估信号（cL ≫ ΔV）',
+      title: '侧逆自然光焦散 + 真实热气与微油珠',
+      desc: '保留真实釉面反光衰减、食物刚刚出锅的微动态张力与现场花絮参数。外行未必看出妙处，懂行餐饮总监一眼锁单。',
+      cost: '伪造成本：实景搭景 + 控光经验 · 评估度 92%',
+      sub: 75, bar: 3.6, pi: 20
+    }
+  },
+  jewelry: {
+    bad: {
+      tag: '✕ 常规廉价信号（cL ≈ 0）',
+      title: '重度磨皮 + 假高光十字星特效',
+      desc: '把金属拉丝和宝石火彩磨成光滑 CG 塑料，后期加满十字星光斑，反而触发高净值买家的「山寨警报」。',
+      cost: '伪造成本：一键滤镜叠加 · 评估度 15%',
+      sub: 20, bar: 1.1, pi: 15
+    },
+    good: {
+      tag: '✓ 昂贵评估信号（cL ≫ ΔV）',
+      title: '微距手工金工肌理 + 真实肤质佩戴光影',
+      desc: '敢用微距直出真实倒角拉丝与天然包裹体折射，靠极高难度的暗场柔光梯度控制证明实拍硬实力。',
+      cost: '伪造成本：偏振控光 + 百毫米微距 · 评估度 94%',
+      sub: 80, bar: 4.0, pi: 15
+    }
+  },
+  ip: {
+    bad: {
+      tag: '✕ 常规廉价信号（cL ≈ 0）',
+      title: '洗稿热词 + 空洞金句九宫格',
+      desc: '满屏「底层逻辑 / 降维打击 / 闭环赋能」但没有任何可验证动作。短期能吸泛粉，高客单客户一眼划走。',
+      cost: '伪造成本：AI 改写 30 秒生成 · 评估度 10%',
+      sub: 15, bar: 0.9, pi: 15
+    },
+    good: {
+      tag: '✓ 昂贵评估信号（cL ≫ ΔV）',
+      title: '具体踩坑参数 + 克制反常识长复盘',
+      desc: '晒出精确到瓦数/损耗/转化率与失败现场的原始思考链。泛流量看不懂会划走，精准决策者主动加微信咨询。',
+      cost: '伪造成本：真实一线实战时间锁 · 评估度 90%',
+      sub: 72, bar: 3.4, pi: 20
+    }
+  },
+  quiet: {
+    bad: {
+      tag: '✕ Loud Signal（外行向显性炫耀）',
+      title: '满屏大 Logo + 红底大字报冲击',
+      desc: '信息过载式宣称「全网第一 / 顶级大师」。由于模仿零成本，反而成了低端山寨与智商税的经典重灾区。',
+      cost: '伪造成本：套版即可复制 · 易被反向过滤',
+      sub: 10, bar: 0.8, pi: 20
+    },
+    good: {
+      tag: '✓ Subtle Signal（Berger & Ward 内行隐性信号）',
+      title: '65% 负空间留白 + 隐性材质与克制排版',
+      desc: '不解释、不吼叫，只靠字体比例、克制色温与行业内部才懂的细节完成精准同温层识别。',
+      cost: '伪造成本：审美教育资本沉淀 · 内行精准穿透',
+      sub: 88, bar: 4.2, pi: 25
+    }
+  }
+};
+
+const rngSub = document.getElementById('rng-sub');
+const rngBar = document.getElementById('rng-bar');
+const rngPi = document.getElementById('rng-pi');
+const mPresets = document.querySelectorAll('[data-mpreset]');
+
+function renderCompareCards(key) {
+  const d = compareData[key];
+  document.getElementById('compare-cards').innerHTML = `
+    <div class="sig-card bad">
+      <span class="sig-tag bad">${d.bad.tag}</span>
+      <div class="sig-title">${d.bad.title}</div>
+      <div class="sig-desc">${d.bad.desc}</div>
+      <div class="sig-cost-chip">${d.bad.cost}</div>
+    </div>
+    <div class="sig-card good">
+      <span class="sig-tag good">${d.good.tag}</span>
+      <div class="sig-title">${d.good.title}</div>
+      <div class="sig-desc">${d.good.desc}</div>
+      <div class="sig-cost-chip">${d.good.cost}</div>
+    </div>
+  `;
+}
+
+function updateMicroscope() {
+  const sub = parseFloat(rngSub.value);      // 10..95
+  const bar = parseFloat(rngBar.value);      // 0.8..5.0
+  const piH = parseFloat(rngPi.value) / 100; // 0.05..0.60
+
+  document.getElementById('val-sub').textContent = `${sub}%`;
+  document.getElementById('val-bar').textContent = `${bar.toFixed(1)}x`;
+  document.getElementById('val-pi').textContent = `${Math.round(piH * 100)}%`;
+
+  // Novice attention drops with subtlety; insider resonance rises with subtlety & barrier
+  const novice = Math.round(Math.max(8, Math.min(96, 102 - sub * 0.85)));
+  const insider = Math.round(Math.max(20, Math.min(98, 25 + sub * 0.55 + bar * 6)));
+
+  // Probability a mimic emits this signal P(S|L): drops exponentially as barrier > 1
+  const pSL = Math.max(0.03, Math.min(0.92, Math.exp(-0.62 * (bar - 0.7))));
+  // Probability a true master emits it P(S|H): high
+  const pSH = 0.88;
+
+  // Bayes: P(H|S)
+  const pHS = (pSH * piH) / (pSH * piH + pSL * (1 - piH));
+
+  const mNov = Math.round(novice);
+  const mIns = Math.round(insider);
+  const mMim = Math.round(pSL * 100);
+  const mBay = Math.round(pHS * 100);
+
+  document.getElementById('m-novice').textContent = `${mNov}%`;
+  document.getElementById('bar-novice').style.width = `${mNov}%`;
+  document.getElementById('m-insider').textContent = `${mIns}%`;
+  document.getElementById('bar-insider').style.width = `${mIns}%`;
+  document.getElementById('m-mimic').textContent = `${mMim}%`;
+  document.getElementById('bar-mimic').style.width = `${mMim}%`;
+  document.getElementById('m-bayes').textContent = `${mBay}%`;
+  document.getElementById('bar-bayes').style.width = `${mBay}%`;
+
+  const mv = document.getElementById('micro-verdict');
+  if (mBay >= 65 && sub >= 60) {
+    mv.style.background = 'var(--green-dim)';
+    mv.style.borderColor = 'rgba(76,217,139,0.35)';
+    mv.innerHTML = `💎 <strong>精准筛选高信任区</strong>：虽然只有 <strong>${mNov}%</strong> 外行会惊艳，但模仿者渗入率被压到 <strong>${mMim}%</strong>，使真高手后验置信度从先验 ${Math.round(piH*100)}% 跃升至 <strong>${mBay}%</strong>——完美服务高客单转化！`;
+  } else if (bar <= 1.3) {
+    mv.style.background = 'var(--coral-dim)';
+    mv.style.borderColor = 'rgba(240,106,106,0.35)';
+    mv.innerHTML = `⚠️ <strong>高模仿污染警报</strong>：模仿壁垒太低（${bar.toFixed(1)}x），高达 <strong>${mMim}%</strong> 的低质模仿者也敢发这种信号，导致你的信号信任度仅剩 <strong>${mBay}%</strong>，被迫卷入低价混战。`;
+  } else {
+    mv.style.background = 'var(--cyan-dim)';
+    mv.style.borderColor = 'rgba(86,204,242,0.35)';
+    mv.innerHTML = `🧭 <strong>平衡态筛选区间</strong>：当前后验信任度提升至 <strong>${mBay}%</strong>（先验 ${Math.round(piH*100)}%）。若想进一步剔除低质噪音并抬高客单，可继续提升「内行门槛（隐性度）」与「物理/时间壁垒」。`;
+  }
+}
+
+[rngSub, rngBar, rngPi].forEach(el => el.addEventListener('input', updateMicroscope));
+mPresets.forEach(btn => {
+  btn.addEventListener('click', () => {
+    mPresets.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const key = btn.dataset.mpreset;
+    renderCompareCards(key);
+    const g = compareData[key].good;
+    rngSub.value = g.sub;
+    rngBar.value = g.bar;
+    rngPi.value = g.pi;
+    updateMicroscope();
+  });
+});
+renderCompareCards('food');
+updateMicroscope();
+
+// ========== LAB 3: AI SIGNAL INFLATION SIMULATION ==========
+const infCanvas = document.getElementById('inflation-canvas');
+const infCtx = infCanvas.getContext('2d');
+const rngShock = document.getElementById('rng-shock');
+const rngLearn = document.getElementById('rng-learn');
+
+let animFrame = null;
+function runInflationSim(mode = 'normal') {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  const shock = parseFloat(rngShock.value) / 100; // 0.1..1.0
+  const learn = parseFloat(rngLearn.value) / 100; // 0.15..1.0
+  document.getElementById('val-shock').textContent = `${Math.round(shock * 100)}%`;
+  document.getElementById('val-learn').textContent = `${Math.round(learn * 100)}%`;
+
+  const rounds = 50;
+  const mimicRate = [];
+  const polishPrem = [];
+  const assessPrem = [];
+
+  let m = 0.08;
+  let pP = 1.45;
+  let aP = 1.25;
+
+  for (let t = 0; t <= rounds; t++) {
+    const shockKick = (mode === 'physical') ? shock * 0.28 : (t >= 8 ? shock : shock * 0.25);
+    const targetM = (mode === 'physical')
+      ? 0.08 + 0.12 * shockKick
+      : Math.min(0.95, 0.10 + 0.85 * shockKick * (1 - Math.exp(-Math.max(0, t - 5) / 11)));
+    m = m + (targetM - m) * 0.24;
+
+    // Polish premium decays as mimic rate rises and buyers learn
+    const targetP = Math.max(0.18, 1.50 - 1.32 * m * (0.45 + 0.65 * learn));
+    pP = pP + (targetP - pP) * 0.22;
+
+    // Assessment signal premium rises because trust migrates to unforgeable cues
+    const targetA = (mode === 'physical')
+      ? 1.55 + 0.35 * learn
+      : 1.25 + 0.72 * m * learn;
+    aP = aP + (targetA - aP) * 0.20;
+
+    mimicRate.push(m * 100);
+    polishPrem.push(pP);
+    assessPrem.push(aP);
+  }
+
+  let step = 2;
+  function drawFrame() {
+    const W = infCanvas.width, H = infCanvas.height;
+    infCtx.clearRect(0, 0, W, H);
+    infCtx.fillStyle = '#0e1017';
+    infCtx.fillRect(0, 0, W, H);
+
+    const padL = 52, padR = 22, padT = 24, padB = 36;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    // Grid
+    infCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+    infCtx.lineWidth = 1;
+    for (let g = 0; g <= 4; g++) {
+      const y = padT + (plotH * g) / 4;
+      infCtx.beginPath(); infCtx.moveTo(padL, y); infCtx.lineTo(W - padR, y); infCtx.stroke();
+      const val = (2.0 * (1 - g / 4)).toFixed(1);
+      infCtx.fillStyle = '#7e8599';
+      infCtx.font = '11px monospace';
+      infCtx.fillText(`${val}x`, 12, y + 4);
+    }
+    for (let r = 0; r <= 50; r += 10) {
+      const x = padL + (r / rounds) * plotW;
+      infCtx.fillStyle = '#7e8599';
+      infCtx.fillText(`R${r}`, x - 8, H - 12);
+    }
+
+    const toX = r => padL + (r / rounds) * plotW;
+    const toYPrem = v => padT + plotH - Math.min(1, v / 2.0) * plotH;
+    const toYPct = pct => padT + plotH - (pct / 100) * plotH;
+
+    // Draw 1. Mimic rate (red, mapped 0-100% onto plot height)
+    infCtx.strokeStyle = '#f06a6a';
+    infCtx.lineWidth = 2.2;
+    infCtx.beginPath();
+    for (let i = 0; i <= step; i++) {
+      const x = toX(i), y = toYPct(mimicRate[i]);
+      if (i === 0) infCtx.moveTo(x, y); else infCtx.lineTo(x, y);
+    }
+    infCtx.stroke();
+
+    // Draw 2. Polish premium (amber)
+    infCtx.strokeStyle = '#e8b86d';
+    infCtx.lineWidth = 2.8;
+    infCtx.beginPath();
+    for (let i = 0; i <= step; i++) {
+      const x = toX(i), y = toYPrem(polishPrem[i]);
+      if (i === 0) infCtx.moveTo(x, y); else infCtx.lineTo(x, y);
+    }
+    infCtx.stroke();
+
+    // Draw 3. Assessment premium (green)
+    infCtx.strokeStyle = '#4cd98b';
+    infCtx.lineWidth = 3.0;
+    infCtx.beginPath();
+    for (let i = 0; i <= step; i++) {
+      const x = toX(i), y = toYPrem(assessPrem[i]);
+      if (i === 0) infCtx.moveTo(x, y); else infCtx.lineTo(x, y);
+    }
+    infCtx.stroke();
+
+    if (step < rounds) {
+      step += 2;
+      animFrame = requestAnimationFrame(drawFrame);
+    } else {
+      const endP = polishPrem[rounds];
+      const endA = assessPrem[rounds];
+      const endM = mimicRate[rounds];
+      document.getElementById('sim-polish').textContent = `${endP.toFixed(2)}x`;
+      document.getElementById('sim-assess').textContent = `${endA.toFixed(2)}x`;
+      const sv = document.getElementById('sim-verdict');
+      if (mode === 'physical') {
+        sv.style.background = 'var(--green-dim)';
+        sv.style.borderColor = 'rgba(76,217,139,0.35)';
+        sv.innerHTML = `🛡️ <strong>评估信号防御模式</strong>：由于你绑定了「实拍物理约束与时间锁」，模仿泛滥率被压制在 <strong>${endM.toFixed(0)}%</strong>，评估信号溢价稳定维持在 <strong>${endA.toFixed(2)}x</strong>。`;
+      } else {
+        sv.style.background = 'var(--amber-dim)';
+        sv.style.borderColor = 'rgba(232,184,109,0.35)';
+        sv.innerHTML = `⚡ <strong>信号通胀出现剪刀差</strong>：第 50 轮时模仿者伪造率飙至 <strong>${endM.toFixed(0)}%</strong>，导致「表面精致」溢价跌穿至 <strong>${endP.toFixed(2)}x</strong>；而稀缺的「评估信号」溢价反升至 <strong>${endA.toFixed(2)}x</strong>！`;
+      }
+    }
+  }
+  drawFrame();
+}
+
+document.getElementById('btn-run-sim').addEventListener('click', () => runInflationSim('normal'));
+document.getElementById('btn-ai-shock').addEventListener('click', () => {
+  rngShock.value = 95;
+  rngLearn.value = 80;
+  runInflationSim('normal');
+});
+document.getElementById('btn-physical').addEventListener('click', () => runInflationSim('physical'));
+[rngShock, rngLearn].forEach(el => el.addEventListener('input', () => runInflationSim('normal')));
+runInflationSim('normal');
+
+// ========== QUIZ ==========
+const answers = {
+  q1: {
+    right: 'B',
+    ok: '✅ 正确！根据 Spence 单跨度条件 c_L(s) > ΔV > c_H(s)，一旦 c_L 降到接近或低于 c_H，该维度上的任何强度提升都会被模仿者低成本跟进，分离均衡彻底坍塌为混同均衡，唯一解法是迁移到新的高伪造成本评估信号。',
+    err: '❌ 再想想：当 c_L ≈ c_H 时，继续在同维度拉高“精致度/锐度”无法建立成本差。正确答案是 B。'
+  },
+  q2: {
+    right: 'B',
+    ok: '✅ 正确！Donath 与 Zahavi 指出的「评估信号」必须与真实物理过程绑定、难以廉价伪造。现场花絮与自然物理微瑕恰恰证明了真实高成本投入，是抵御 AI 混同的信任锚点。',
+    err: '❌ 注意区分评估信号与常规信号：微瑕与花絮之所以高信任，是因为它们物理绑定了真实投入且极难低成本伪造（B）。'
+  },
+  q3: {
+    right: 'B',
+    ok: '✅ 正确！Berger & Ward (2010) 揭示了隐性信号的筛选魔力：当显性符号被廉价复制后，高阶玩家转向需要内行审美/知识才能解码的隐性信号，既规避低端同质竞争，又精准锚定高净值群体。',
+    err: '❌ 隐性信号并不靠省钱取胜，而是利用「审美解码门槛」过滤泛噪、锚定内行。正确答案是 B。'
+  }
+};
+
+let lastSummary = '';
+document.getElementById('submit-quiz').addEventListener('click', () => {
+  let score = 0;
+  const picks = [];
+  ['q1', 'q2', 'q3'].forEach((k, idx) => {
+    const sel = document.querySelector(`input[name="${k}"]:checked`);
+    const fb = document.getElementById(`fb-${idx + 1}`);
+    const val = sel ? sel.value : '未作答';
+    picks.push(`Q${idx + 1}:${val}`);
+    if (val === answers[k].right) {
+      score++;
+      fb.className = 'feedback ok';
+      fb.textContent = answers[k].ok;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = answers[k].err;
+    }
+  });
+  const box = document.getElementById('score-box');
+  box.style.display = 'flex';
+  document.getElementById('score-text').textContent = `本次得分：${score} / 3`;
+  lastSummary = `【ZPD Day 03 答题反馈】得分 ${score}/3（${picks.join('，')}）。请帮我更新 learning_log.json 并据此调整明天的认知难度。`;
+  document.getElementById('copy-hint').textContent = score === 3
+    ? '完美掌握！明天可以按兴趣进入 Lv.4（前注意加工与显著性地图，或信号检测论 SDT）。'
+    : '建议再调节上方实验台复盘一下单跨度条件与贝叶斯信任更新，巩固后即可进阶。';
+});
+
+document.getElementById('copy-quiz').addEventListener('click', async () => {
+  if (!lastSummary) {
+    alert('请先点击「提交并核验答案」哦！');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(lastSummary);
+    document.getElementById('copy-hint').textContent = '已复制到剪贴板！直接粘贴发给 AI 即可同步学习记录。';
+  } catch (e) {
+    prompt('复制下方文本发给 AI：', lastSummary);
+  }
+});
+</script>
+</body>
+</html>
