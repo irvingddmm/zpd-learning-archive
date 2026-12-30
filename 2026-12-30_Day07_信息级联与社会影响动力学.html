@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Day 07 · 信息级联与社会影响动力学：为什么平庸内容能霸榜，好作品却死在冷启动？</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #14161e;
+    --surface-2: #1c1f2b;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #eef1f7;
+    --muted: #969db0;
+    --amber: #e8b86d;
+    --amber-dim: rgba(232, 184, 109, 0.14);
+    --cyan: #56ccf2;
+    --cyan-dim: rgba(86, 204, 242, 0.12);
+    --coral: #f06a6a;
+    --coral-dim: rgba(240, 106, 106, 0.14);
+    --green: #4cd98b;
+    --green-dim: rgba(76, 217, 139, 0.14);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167, 139, 250, 0.14);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(circle at 14% 0%, rgba(232,184,109,0.09), transparent 44%),
+                radial-gradient(circle at 86% 18%, rgba(86,204,242,0.08), transparent 42%),
+                var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    padding-bottom: 96px;
+  }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 12, 16, 0.86);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1080px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 14px; }
+  .back-link {
+    font-size: 12.5px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+    transition: all 0.2s;
+  }
+  .back-link:hover { color: #fff; border-color: rgba(255,255,255,0.28); }
+  .brand { font-size: 13px; color: var(--amber); font-weight: 600; letter-spacing: 0.05em; text-decoration: none; }
+  .nav-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .nav-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: #fff; }
+
+  /* Hero */
+  .hero { padding: 54px 0 36px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--amber); background: var(--amber-dim); border: 1px solid rgba(232,184,109,0.35);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(26px, 4.0vw, 40px);
+    line-height: 1.25; letter-spacing: -0.02em; font-weight: 800;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #ffffff 18%, #e8b86d 56%, #56ccf2 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-lead { font-size: 16.5px; color: #c8cedd; max-width: 920px; margin-bottom: 28px; }
+  .zpd-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+  }
+  .zpd-item-label { font-size: 12px; color: var(--amber); font-weight: 600; margin-bottom: 4px; }
+  .zpd-item-text { font-size: 13.5px; color: var(--muted); }
+
+  /* Sections */
+  section { margin-top: 58px; }
+  .section-tag {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--cyan);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  h2 { font-size: 25px; font-weight: 750; margin-bottom: 16px; color: #fff; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: #f2f4fa; }
+  p { margin-bottom: 14px; color: #cfd5e4; font-size: 15.5px; }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 5px; font-size: 0.9em; color: #f2d59c;
+  }
+
+  .formula-box {
+    background: #101219; border: 1px solid rgba(232,184,109,0.26); border-radius: 12px;
+    padding: 15px 18px; margin: 16px 0; font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px; color: #fff2da; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+  }
+  .formula-note { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 13px; color: var(--muted); }
+  .callout {
+    border-left: 3px solid var(--amber);
+    background: linear-gradient(90deg, rgba(232,184,109,0.1), transparent);
+    padding: 16px 20px; border-radius: 0 12px 12px 0; margin: 20px 0;
+    font-size: 15px; color: #f6e7cb;
+  }
+
+  .lab-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    margin: 24px 0;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.32);
+  }
+  .lab-header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .lab-title { font-size: 18px; font-weight: 700; color: #fff; }
+  .lab-sub { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+  .pill {
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(86,204,242,0.3);
+    white-space: nowrap;
+  }
+
+  .lab-grid-2 {
+    display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 22px; align-items: start;
+  }
+  @media (max-width: 860px) {
+    .lab-grid-2 { grid-template-columns: 1fr; }
+    .lab-card { padding: 18px; }
+    .container { padding: 0 16px; }
+  }
+
+  canvas {
+    width: 100%; height: auto; display: block;
+    background: #0e1017; border: 1px solid var(--border); border-radius: 14px;
+  }
+
+  .controls { display: grid; gap: 14px; }
+  .ctrl-group {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px;
+  }
+  .ctrl-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 13.5px; font-weight: 600; margin-bottom: 7px; color: #e8ecf5; flex-wrap: wrap;
+  }
+  .ctrl-val { font-family: "SF Mono", Menlo, monospace; color: var(--amber); font-size: 13px; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--amber); cursor: pointer;
+  }
+
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.btn {
+    background: var(--surface-2); color: #dce2f0; border: 1px solid var(--border);
+    padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s;
+  }
+  button.btn:hover:not(:disabled) { border-color: rgba(255,255,255,0.28); color: #fff; }
+  button.btn.active {
+    background: var(--amber-dim); color: var(--amber); border-color: rgba(232,184,109,0.5);
+  }
+  button.btn.primary {
+    background: linear-gradient(135deg, #e8b86d, #d89b42); color: #121318; border: none;
+  }
+  button.btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+  button.btn.cyan-btn {
+    background: linear-gradient(135deg, #56ccf2, #38a9d6); color: #0b131c; border: none;
+  }
+  button.btn.cyan-btn:hover:not(:disabled) { filter: brightness(1.06); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px;
+  }
+  .metric-box {
+    background: #0f1118; border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px;
+  }
+  .metric-label { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+  .metric-num { font-family: "SF Mono", Menlo, monospace; font-size: 17px; font-weight: 700; color: #fff; }
+
+  .bar-wrap { margin-top: 8px; height: 7px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background-color 0.25s ease; }
+
+  .verdict-box {
+    margin-top: 4px; padding: 12px 15px; border-radius: 11px;
+    border: 1px solid rgba(86,204,242,0.3); background: var(--cyan-dim);
+    font-size: 13.5px; color: #dff5ff; line-height: 1.65;
+  }
+
+  .card-grid-3 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px;
+  }
+  .mini-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+  }
+  .mini-card h4 { font-size: 15.5px; color: var(--amber); margin-bottom: 8px; }
+  .mini-card p { font-size: 14px; color: var(--muted); margin-bottom: 0; }
+
+  /* Quiz */
+  .quiz-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
+    padding: 20px 22px; margin-bottom: 16px;
+  }
+  .quiz-q { font-size: 15.5px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+  .options { display: grid; gap: 8px; }
+  .opt-label {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; cursor: pointer; font-size: 14px; color: #dce2f0; transition: all 0.16s;
+  }
+  .opt-label:hover { border-color: rgba(232,184,109,0.4); }
+  .opt-label input { margin-top: 4px; accent-color: var(--amber); }
+  .feedback {
+    display: none; margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.65;
+  }
+  .feedback.ok { display: block; background: var(--green-dim); border: 1px solid rgba(76,217,139,0.35); color: #d6fce8; }
+  .feedback.err { display: block; background: var(--coral-dim); border: 1px solid rgba(240,106,106,0.35); color: #ffdcdc; }
+
+  .score-box {
+    display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    margin-top: 18px; padding: 16px 20px; border-radius: 14px;
+    background: var(--surface-2); border: 1px solid rgba(232,184,109,0.35);
+  }
+  .score-text { font-size: 18px; font-weight: 800; color: var(--amber); }
+  .copy-hint { font-size: 13px; color: var(--muted); }
+
+  /* References */
+  .ref-list { display: grid; gap: 10px; margin-top: 16px; }
+  .ref-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+    font-size: 13.5px; color: #cfd5e4;
+  }
+  .ref-item a { color: var(--cyan); text-decoration: none; word-break: break-all; }
+  .ref-item a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a class="back-link" href="./index.html">← 返回学习档案馆</a>
+      <a class="brand" href="#top">ZPD DAY 07 · 2026-12-30</a>
+    </div>
+    <div class="nav-links">
+      <a href="#theory">01 级联机制</a>
+      <a href="#lab1">02 贝叶斯级联台</a>
+      <a href="#lab2">03 平行宇宙市场</a>
+      <a href="#lab3">04 不对称种子实验</a>
+      <a href="#practice">05 商业实战映射</a>
+      <a href="#quiz">06 原理检验</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container" id="top">
+  <header class="hero">
+    <div class="eyebrow">Vygotsky ZPD · Lv.3 机制与实证模型 · 复杂系统 × 社会决策动力学</div>
+    <h1>为什么平庸内容与普通餐厅能长期霸榜，而高定好作品却常死在冷启动？</h1>
+    <p class="hero-lead">
+      前六天我们一直盯着「单个观众的大脑」：从加工流畅性（Day 01）、感官幂律（Day 02）、昂贵信号（Day 03）、前注意劫持（Day 04）、SDT 判准（Day 05）一路走到具身口腔模拟（Day 06）。但真实商业世界里，用户从不是在真空里独立打分的——他们刷小红书、看大众点评榜单、听朋友排队口碑时，<strong>前 2 个人的公开选择会像多米诺骨牌一样重写后来者的决策</strong>。今天我们跨入多主体群体动力学：拆解 <strong>信息级联（Information Cascades）</strong> 与 <strong>文化市场累积优势（Cumulative Advantage）</strong>。
+    </p>
+    <div class="zpd-strip">
+      <div>
+        <div class="zpd-item-label">已有知识锚点</div>
+        <div class="zpd-item-text">单体受众的视觉显著性、贝叶斯信号识别（SDT）、商业餐饮榜单与内容平台冷启动经验。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">今日 ZPD 跨越区</div>
+        <div class="zpd-item-text">理解「理性人依次做贝叶斯推理」如何反而集体锁死在错误共识；看清质量只决定上下限，中段全靠平行世界路径依赖与不对称点赞偏置。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">实证与实验目标</div>
+        <div class="zpd-item-text">用 3 个交互实验室亲手复现：BHW 2 票级联锁死与脆弱崩塌、MusicLab 14,341 人平行世界不平等度飙升、以及单枚正面种子 +25% 溢价效应。</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: THEORY -->
+  <section id="theory">
+    <div class="section-tag">01 · Core Mechanism</div>
+    <h2>一、羊群效应不是「人笨盲从」，而是理性贝叶斯推理的必然相变</h2>
+    <p>
+      1992 年，<strong>Bikhchandani、Hirshleifer 与 Welch（BHW）</strong> 在 <em>Journal of Political Economy</em> 发表了一篇颠覆直觉的论文：即便排队的每一个顾客都是<strong>完全理性的贝叶斯决策者</strong>，没有心理从众冲动，只要他们<strong>依次行动</strong>且<strong>只能看到前面人的选择（行为）、看不到前面人私下的真实体验细节（私有信号）</strong>，社会系统就会在极短几步内爆发<strong>信息级联（Informational Cascade）</strong>。
+    </p>
+    <p>
+      机制异常冷峻：假设一家新开餐厅真实水平为「真·宝藏（A）」或「营销水店（B）」，每位探店者自己尝一口后获得准确率为 <code>p = 2/3</code> 的私有信号。第 1 位顾客按自己的信号行动；第 2 位看到第 1 位的公开选择，如果两人信号一致（比如连着两个人进店 / 点赞），公开净票差来到 <code>+2</code>。此时轮到第 3 位顾客，即使他自己拿到相反的私有信号（亲眼看到菜品一般），按贝叶斯后验公式计算，<strong>前两人的独立行为合力（权重 2 票）刚好压过他自己手里唯一的私有信号（权重 1 票）</strong>——于是最理性的选择就是「忽略自己的判断，跟着前面的人走」！
+    </p>
+
+    <div class="formula-box">
+      <div><code>P(A | H_n, s_{n+1}) > 0.5  ⇔  ΔPublic_Votes + w(s_{n+1}) > 0</code></div>
+      <div class="formula-note">当公开净优势 |n_A − n_B| ≥ 2（对称二元模型），私有信号不再改变后验方向，系统进入「信息零增量」锁死状态。</div>
+    </div>
+
+    <p>
+      最致命的副作用叫<strong>「信息停止生产」与「极度脆弱性（Fragility）」</strong>：一旦第 3、4、5……第 100 位顾客全都开始忽略私有信号跟着排队，<strong>第 100 位点赞看似是 100 个人在背书，实际携带的新增真实信息量却只有最初那 2 个人的量！</strong>也正因如此，级联越庞大，根基却越浅——只要出现哪怕一个强可信度反例（例如大博主公开拆穿或突发强负向实证），整条虚高榜单可以在一夜之间发生剧烈翻转。
+    </p>
+
+    <div class="callout">
+      💡 <strong>从 BHW 级联到 MusicLab 文化市场：</strong>Salganik、Dodds 与 Watts（2006, <em>Science</em>）招募了 <strong>14,341 名受试者</strong> 测试 48 首独立歌曲。一旦向用户展示「别人下载了几次」并允许按热度排序，系统立刻同时出现两个特征：<strong>① 头部不平等度（基尼系数）暴涨；② 预测性崩溃</strong>——在 8 个平行实验世界里，最顶级的作品很少垫底，最烂的也很少登顶，但所有<strong>中上质量的作品，命运完全取决于前几分钟随机落在哪个平行世界的起跑线上</strong>。
+    </div>
+  </section>
+
+  <!-- SECTION 2: LAB 1 -->
+  <section id="lab1">
+    <div class="section-tag">02 · Interactive Lab 1</div>
+    <h2>二、实验台 1：BHW (1992) &amp; Anderson-Holt (1997) 贝叶斯信息级联序贯台</h2>
+    <p>
+      1997 年，<strong>Anderson 与 Holt</strong> 在 <em>American Economic Review</em> 用经典「抽球罐（Urn）」实验完美验证了 BHW 模型（70% 以上受试者严格遵循级联阈值弃用私信）。下方实验台还原了这一机制在「新店榜单 / 内容推荐流」中的运行：点击<strong>「一键触发前 2 位反常误导（典型错误级联）」</strong>，亲眼看清一家真实平庸的水店如何仅靠前 2 位随机好评，就把第 3 到第 12 位理性顾客全部锁死在错判里——直到你点下<strong>「空降强信号破局者」</strong>！
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">交互实验台：12 位顾客序贯贝叶斯更新与级联锁死轨迹</div>
+          <div class="lab-sub">方块上方小圆点 = 个人私有信号；主色块 = 公开行动；金色锁头 🔒 = 理性忽略自己私信、被迫随大流</div>
+        </div>
+        <span class="pill">Bikhchandani et al. (1992) · Anderson &amp; Holt (1997)</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab1-canvas" width="580" height="400"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>隐藏真实底牌（客观质量）</span></div>
+            <div class="btn-group">
+              <button class="btn active" id="l1-state-b">真实底牌：平庸水店 (B)</button>
+              <button class="btn" id="l1-state-a">真实底牌：真·宝藏店 (A)</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>个体私有信号准确度 p</span>
+              <span class="ctrl-val" id="l1-p-val">67%（Anderson-Holt 标准 2/3 罐）</span>
+            </div>
+            <input type="range" id="l1-p" min="55" max="85" value="67" step="1" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>信息可见性（是否允许看前人行为）</span></div>
+            <div class="btn-group">
+              <button class="btn active" id="l1-vis-on">公开榜单（可见前人选择）</button>
+              <button class="btn" id="l1-vis-off">盲测模式（只凭自己信号）</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>序贯推演控制</span></div>
+            <div class="btn-group">
+              <button class="btn primary" id="l1-step">+ 下一位顾客</button>
+              <button class="btn cyan-btn" id="l1-run">跑完 12 位</button>
+              <button class="btn" id="l1-badstart">演示「前2位反常误导」</button>
+              <button class="btn" id="l1-shock">空降强证据破局者</button>
+              <button class="btn" id="l1-reset">重置新局</button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">当前公开票数 (推荐 A : 避雷 B)</div>
+              <div class="metric-num" id="l1-m-votes" style="color: var(--amber);">0 : 0</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">系统级联状态 &amp; 集体准确率</div>
+              <div class="metric-num" id="l1-m-status" style="color: var(--cyan);">等待进场</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l1-verdict">
+            点击 <strong>「演示前2位反常误导」</strong> 或 <strong>「+ 下一位顾客」</strong>，观察第 3 位以后理性人如何集体放弃自己的独立判断。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: LAB 2 -->
+  <section id="lab2">
+    <div class="section-tag">03 · Interactive Lab 2</div>
+    <h2>三、实验台 2：Salganik, Dodds &amp; Watts (2006) MusicLab 平行宇宙市场仿真器</h2>
+    <p>
+      在真实平台上，不仅存在「能看见别人选什么」，算法还会按热度重新排序，放大可见度。Salganik 等人设计了 8 个彼此隔离的平行世界来对比：如果同样的 16 家新店 / 16 条摄影作品（客观品质从 1 号极品到 16 号平庸严格降序排列），分别投放到<strong>「纯独立品鉴世界」</strong>与<strong>「4 个高社会影响平行世界」</strong>，300 位用户进场后会发生什么？调节下方的<strong>社会影响强度 <code>α</code></strong>，反复点击「重抽 4 个平行世界」，你会亲眼目睹「不可预测性（Unpredictability）」与「基尼不平等（Inequality）」如何同步拉爆！
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">交互实验台：4 个平行社交世界 × 客观质量与最终热度的脱钩</div>
+          <div class="lab-sub">横轴为作品真实质量排名（左优右劣）；柱高为各平行世界最终流量份额，右侧实时计算基尼系数与排名相关性</div>
+        </div>
+        <span class="pill">Salganik, Dodds &amp; Watts (2006, Science)</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab2-canvas" width="580" height="420"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>社会影响 / 算法热榜加权强度 α</span>
+              <span class="ctrl-val" id="l2-alpha-val">α = 1.60（强社交热榜推流）</span>
+            </div>
+            <input type="range" id="l2-alpha" min="0" max="260" value="160" step="10" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>模拟进场用户规模 N</span>
+              <span class="ctrl-val" id="l2-n-val">400 人 / 每个世界</span>
+            </div>
+            <input type="range" id="l2-n" min="100" max="800" value="400" step="50" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>平行世界演化控制</span></div>
+            <div class="btn-group">
+              <button class="btn primary" id="l2-run">重新投放 4 个平行世界</button>
+              <button class="btn" id="l2-preset-ind">对照：α = 0 独立品鉴</button>
+              <button class="btn cyan-btn" id="l2-preset-high">对照：α = 2.4 极强热榜</button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">市场不平等度（平均 Gini 系数）</div>
+              <div class="metric-num" id="l2-m-gini" style="color: var(--amber);">0.58</div>
+              <div class="bar-wrap"><div class="bar-fill" id="l2-b-gini" style="width:58%; background:var(--amber);"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">质量-排名一致性（Spearman ρ）</div>
+              <div class="metric-num" id="l2-m-rho" style="color: var(--cyan);">0.52</div>
+              <div class="bar-wrap"><div class="bar-fill" id="l2-b-rho" style="width:52%; background:var(--cyan);"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">平行世界不可预测性（跨世界排名方差）</div>
+              <div class="metric-num" id="l2-m-unpred" style="color: var(--coral);">高</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">中上梯队（#4~#8）跨世界最高/低名次</div>
+              <div class="metric-num" id="l2-m-swing" style="color: var(--purple);">#1 ↔ #12</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l2-verdict">
+            试着连点几次「重新投放 4 个平行世界」，你会发现客观品质一模一样的 #5 号作品，在 World 1 登顶爆款，在 World 3 却无人问津。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: LAB 3 -->
+  <section id="lab3">
+    <div class="section-tag">04 · Interactive Lab 3</div>
+    <h2>四、实验台 3：Muchnik, Aral &amp; Taylor (2013) 不对称社会影响偏置沙盒</h2>
+    <p>
+      既然前几票如此致命，真实社交平台里只要人为给一条内容「刷 1 个赞」或「点 1 个踩」，后续结果是对称的吗？2013 年，<strong>Muchnik、Aral 与 Taylor</strong> 在 <em>Science</em> 上发表了长达 5 个月、涵盖超过 10 万条评论的真实网站随机对照实验（RCT），揭开了一个惊人的<strong>不对称法则</strong>：<strong>① 仅在最开始随机注入 1 个正向点赞（Up-treatment），后续用户跟风点赞概率立刻暴涨 32%，最终平均得分高出对照组 25%！② 但如果随机注入 1 个负面点踩（Down-treatment），人群非但没有落井下石，反而会触发「同情纠偏」主动点赞抵消，导致负向偏置在长期几乎归零！</strong>
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">交互实验台：A/B/C 随机种子实验（+1 赞 vs 无干预 vs -1 踩）</div>
+          <div class="lab-sub">模拟 150 条相同中等质量内容的后续得分分布，对比正负初始种子触发的不对称级联动力学</div>
+        </div>
+        <span class="pill">Muchnik, Aral &amp; Taylor (2013, Science)</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab3-canvas" width="580" height="380"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>正向社会影响羊群系数（看到赞后跟赞倾向）</span>
+              <span class="ctrl-val" id="l3-pos-val">32%（Muchnik 实证基准）</span>
+            </div>
+            <input type="range" id="l3-pos" min="0" max="60" value="32" step="2" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>旁观者负面纠偏强度（看到孤立差评后的补偿点赞）</span>
+              <span class="ctrl-val" id="l3-corr-val">92%（高度自我修正）</span>
+            </div>
+            <input type="range" id="l3-corr" min="0" max="120" value="92" step="4" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>随机对照模拟</span></div>
+            <div class="btn-group">
+              <button class="btn primary" id="l3-run">重抽 150 组随机实验</button>
+              <button class="btn" id="l3-preset-sci">还原 Science (2013) 实证参数</button>
+              <button class="btn cyan-btn" id="l3-preset-toxic">极端无纠偏生态（看负向雪崩）</button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">正面种子组 (+1) 最终净涨幅</div>
+              <div class="metric-num" id="l3-m-up" style="color: var(--green);">+25.4%</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">负面种子组 (-1) 最终净偏移</div>
+              <div class="metric-num" id="l3-m-down" style="color: var(--amber);">-0.8%</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l3-verdict">
+            🔬 <strong>正负种子惊人不对等</strong>：仅 1 枚早期正向种子就在后期滚出约 +25% 的永久优势；而 1 枚负面黑评被旁观者的公平纠偏机制自动中和。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: COMMERCIAL APPLICATION -->
+  <section id="practice">
+    <div class="section-tag">05 · Domain Transfer</div>
+    <h2>五、商业实战映射：映物视觉 × 内容增长 × 多智能体审片</h2>
+    <div class="card-grid-3">
+      <div class="mini-card">
+        <h4>1. 为什么高定餐饮摄影也怕冷启动？</h4>
+        <p>在 MusicLab 模型里，顶级视觉帮你守住不垫底，却无法自动保证破圈。上线前 1 小时如果没有私域同频种子观众给出最初 2–3 个高权重正反馈，算法会把你锁在「无级联零曝光池」。发片即发给 3–5 位真能看懂布光细节的核心朋友互动，不是虚荣，是在替冷启动提供贝叶斯破局前两票。</p>
+      </div>
+      <div class="mini-card">
+        <h4>2. 用「可验证细节」击穿对手的虚高水榜</h4>
+        <p>BHW 级联有个死穴：<strong>极度脆弱</strong>。竞争对手刷出来的 500 条水军好评里，第 3 到 500 条全是零增量从众，只要你的视觉作品或门店实拍提供不可伪造的「高信息密度评估信号」（Day 03：真实明火油光、原图细节切片、客流真实质感），一个强信号就能瞬间瓦解对方的虚假共识。</p>
+      </div>
+      <div class="mini-card">
+        <h4>3. AI 多智能体审片必须「先盲测再汇总」</h4>
+        <p>如果你让 Agent A 先打分并把理由写进共享上下文，再让 Agent B 和 C 评审同一批修图，B 和 C 会立刻发生「Prompt 级信息级联」——全员跟着 A 漏检或误杀！结合 Day 05 独立通道原则，多模型质检必须平行隔离盲评、最后数学聚合，绝不让前者输出污染后者先验。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: QUIZ -->
+  <section id="quiz">
+    <div class="section-tag">06 · Mastery Check</div>
+    <h2>六、核心原理检验（3 题 · 提交即核验并生成进度摘要）</h2>
+
+    <div class="quiz-item">
+      <div class="quiz-q">Q1. 在 Bikhchandani、Hirshleifer &amp; Welch (1992) 的对称二元信息级联模型（私信准确率 2/3）中，当第 1 位和第 2 位顾客相继公开选择了「A 餐厅」（公开净票差来到 2:0）后，第 3 位顾客自己拿到「推荐 B」的私有信号。为什么这位完全理性的顾客依然会选择「A 餐厅」？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q1" value="A" /> A. 因为人类大脑天生有盲从心理，理性推理在这个阶段已经彻底失效。</label>
+        <label class="opt-label"><input type="radio" name="q1" value="B" /> B. 因为前两人的公开选择各自等价于一枚 2/3 准确度的独立信号（合力 2 票），按照贝叶斯法则压过了第 3 位自己手里唯一的反向私有信号（1 票），因此「弃私信跟从」反而是后验概率最大化的理性最优解。</label>
+        <label class="opt-label"><input type="radio" name="q1" value="C" /> C. 因为从第 3 位开始，系统规定所有人都必须忽略私有信号，而且 100 个人跟从后级联就变得绝对不可推翻。</label>
+      </div>
+      <div class="feedback" id="fb-1"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="quiz-q">Q2. 在 Salganik、Dodds &amp; Watts (2006) 的 14,341 人 MusicLab 平行文化市场实验中，当开启「可见他人下载量 + 按热度排序」的社会影响机制后，市场格局会发生哪组必然变化？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q2" value="A" /> A. 头部不平等度（Gini）上升，同时由于大家互相参考，好作品更容易被精准识别，各平行世界的排名高度一致且可预测。</label>
+        <label class="opt-label"><input type="radio" name="q2" value="B" /> B. 头部不平等度（Gini）显著上升，同时各平行世界的结果「不可预测性」也大幅上升——虽然极好与极差很少反串，但中上质量的同一作品在不同世界里名次剧烈漂移。</label>
+        <label class="opt-label"><input type="radio" name="q2" value="C" /> C. 社会影响会完全抹除所有质量差异，让最劣质的作品在绝大多数世界里稳居榜首。</label>
+      </div>
+      <div class="feedback" id="fb-2"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="quiz-q">Q3. 根据 Muchnik、Aral &amp; Taylor (2013) 在 <em>Science</em> 上发表的大规模随机对照实验，如果某条内容或评论在刚发布时被人工随机注入 1 个「初始赞」或 1 个「初始踩」，长期结果会如何演化？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q3" value="A" /> A. 初始赞和初始踩效果完全对称：初始赞让最终得分升 25%，初始踩也让最终得分暴跌 25%。</label>
+        <label class="opt-label"><input type="radio" name="q3" value="B" /> B. 存在显著不对称：仅 1 个初始赞就让后续跟赞率提升约 32%、最终得分平均高出约 25%；而 1 个孤立的初始踩往往触发旁观者「纠偏点赞」，长期净负面效应几乎被抹平。</label>
+        <label class="opt-label"><input type="radio" name="q3" value="C" /> C. 只有当初始人为干预达到 50 个赞以上时才会产生偏置，单个种子投票完全没有统计学影响。</label>
+      </div>
+      <div class="feedback" id="fb-3"></div>
+    </div>
+
+    <div class="btn-group" style="margin-top: 18px;">
+      <button class="btn primary" id="submit-quiz">提交并核验答案</button>
+      <button class="btn" id="copy-quiz">一键复制答题摘要</button>
+    </div>
+
+    <div class="score-box" id="score-box">
+      <div class="score-text" id="score-text">本次得分：0 / 3</div>
+      <div class="copy-hint" id="copy-hint">点击「一键复制答题摘要」后直接发给 AI 即可同步认知进度。</div>
+    </div>
+  </section>
+
+  <!-- SECTION 7: REFERENCES -->
+  <section id="references">
+    <div class="section-tag">07 · Verified References</div>
+    <h2>七、全部可核实学术参考来源</h2>
+    <div class="ref-list">
+      <div class="ref-item">
+        <strong>[1] Bikhchandani, S., Hirshleifer, D., &amp; Welch, I. (1992).</strong> A Theory of Fads, Fashion, Custom, and Cultural Change as Informational Cascades. <em>Journal of Political Economy</em>, 100(5), 992–1026.<br />
+        DOI: <a href="https://doi.org/10.1086/261849" target="_blank" rel="noopener">https://doi.org/10.1086/261849</a>
+      </div>
+      <div class="ref-item">
+        <strong>[2] Anderson, L. R., &amp; Holt, C. A. (1997).</strong> Information Cascades in the Laboratory. <em>American Economic Review</em>, 87(5), 847–862.<br />
+        AEA Official Link: <a href="https://www.aeaweb.org/articles?id=10.1257/aer.87.5.847" target="_blank" rel="noopener">https://www.aeaweb.org/articles?id=10.1257/aer.87.5.847</a>
+      </div>
+      <div class="ref-item">
+        <strong>[3] Salganik, M. J., Dodds, P. S., &amp; Watts, D. J. (2006).</strong> Experimental Study of Inequality and Unpredictability in an Artificial Cultural Market. <em>Science</em>, 311(5762), 854–856.<br />
+        DOI: <a href="https://doi.org/10.1126/science.1121066" target="_blank" rel="noopener">https://doi.org/10.1126/science.1121066</a>
+      </div>
+      <div class="ref-item">
+        <strong>[4] Muchnik, L., Aral, S., &amp; Taylor, S. J. (2013).</strong> Social Influence Bias: A Randomized Experiment. <em>Science</em>, 341(6146), 647–651.<br />
+        DOI: <a href="https://doi.org/10.1126/science.1240466" target="_blank" rel="noopener">https://doi.org/10.1126/science.1240466</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ============================================================
+// LAB 1: BHW (1992) & ANDERSON-HOLT (1997) INFORMATION CASCADE
+// ============================================================
+const l1Canvas = document.getElementById('lab1-canvas');
+const l1Ctx = l1Canvas.getContext('2d');
+const l1PSlider = document.getElementById('l1-p');
+
+const l1State = {
+  trueState: 'B', // 'A' (宝藏店) or 'B' (平庸水店)
+  p: 0.67,
+  visible: true,
+  agents: [],     // { idx, priv, action, postA, inCascade, isShock }
+  netDiff: 0      // public A count - public B count (tracked for Bayesian log-odds)
+};
+
+function setActiveGroup(ids, activeId) {
+  ids.forEach(id => document.getElementById(id).classList.toggle('active', id === activeId));
+}
+
+function l1Reset() {
+  l1State.agents = [];
+  l1State.netDiff = 0;
+  renderLab1();
+}
+
+function addL1Agent(forcedPriv = null, isShock = false) {
+  if (l1State.agents.length >= 12) return;
+  const idx = l1State.agents.length + 1;
+  const p = l1State.p;
+
+  // Private signal accuracy
+  let priv = forcedPriv;
+  if (!priv) {
+    const match = Math.random() < p;
+    priv = match ? l1State.trueState : (l1State.trueState === 'A' ? 'B' : 'A');
+  }
+
+  // Bayesian inference over public inferred signals (only agents NOT in cascade reveal private info!)
+  // Track inferred independent signal balance before this agent:
+  let inferredBalance = 0;
+  if (l1State.visible) {
+    for (const ag of l1State.agents) {
+      if (ag.isShock) {
+        // Strong verifiable evidence worth 3 independent signals
+        inferredBalance += (ag.action === 'A' ? 3 : -3);
+      } else if (!ag.inCascade) {
+        inferredBalance += (ag.action === 'A' ? 1 : -1);
+      }
+    }
+  }
+
+  // Determine if agent is in cascade (when |inferredBalance| >= 2, public evidence outweighs 1 private signal)
+  const inCascade = l1State.visible && !isShock && Math.abs(inferredBalance) >= 2;
+
+  let action;
+  let totalScore;
+  if (isShock) {
+    action = l1State.trueState;
+    totalScore = inferredBalance + (action === 'A' ? 3 : -3);
+  } else if (inCascade) {
+    action = inferredBalance > 0 ? 'A' : 'B';
+    totalScore = inferredBalance + (priv === 'A' ? 1 : -1);
+  } else {
+    const privScore = priv === 'A' ? 1 : -1;
+    totalScore = inferredBalance + privScore;
+    if (totalScore > 0) action = 'A';
+    else if (totalScore < 0) action = 'B';
+    else action = priv; // Tie-breaker follows own private signal (Anderson-Holt convention)
+  }
+
+  // Posterior P(A) using Bayes rule with effective independent signal count = totalScore
+  const oddsRatio = Math.pow(p / (1 - p), totalScore);
+  const postA = oddsRatio / (1 + oddsRatio);
+
+  l1State.agents.push({ idx, priv, action, postA, inCascade, isShock });
+  renderLab1();
+}
+
+document.getElementById('l1-state-b').addEventListener('click', () => {
+  l1State.trueState = 'B';
+  setActiveGroup(['l1-state-a', 'l1-state-b'], 'l1-state-b');
+  l1Reset();
+});
+document.getElementById('l1-state-a').addEventListener('click', () => {
+  l1State.trueState = 'A';
+  setActiveGroup(['l1-state-a', 'l1-state-b'], 'l1-state-a');
+  l1Reset();
+});
+l1PSlider.addEventListener('input', () => {
+  l1State.p = parseInt(l1PSlider.value, 10) / 100;
+  document.getElementById('l1-p-val').textContent = `${l1PSlider.value}%（${l1PSlider.value == 67 ? 'Anderson-Holt 标准 2/3 罐' : '自定义信号信噪比'}）`;
+  l1Reset();
+});
+document.getElementById('l1-vis-on').addEventListener('click', () => {
+  l1State.visible = true;
+  setActiveGroup(['l1-vis-on', 'l1-vis-off'], 'l1-vis-on');
+  l1Reset();
+});
+document.getElementById('l1-vis-off').addEventListener('click', () => {
+  l1State.visible = false;
+  setActiveGroup(['l1-vis-on', 'l1-vis-off'], 'l1-vis-off');
+  l1Reset();
+});
+document.getElementById('l1-step').addEventListener('click', () => addL1Agent());
+document.getElementById('l1-run').addEventListener('click', () => {
+  while (l1State.agents.length < 12) addL1Agent();
+});
+document.getElementById('l1-badstart').addEventListener('click', () => {
+  l1State.trueState = 'B';
+  l1State.visible = true;
+  setActiveGroup(['l1-state-a', 'l1-state-b'], 'l1-state-b');
+  setActiveGroup(['l1-vis-on', 'l1-vis-off'], 'l1-vis-on');
+  l1State.agents = [];
+  // Force first 2 unlucky noisy positive signals on a mediocre store B
+  addL1Agent('A', false);
+  addL1Agent('A', false);
+  while (l1State.agents.length < 10) addL1Agent();
+});
+document.getElementById('l1-shock').addEventListener('click', () => {
+  if (l1State.agents.length >= 12) l1State.agents.pop();
+  addL1Agent(l1State.trueState, true);
+  while (l1State.agents.length < 12) addL1Agent();
+});
+document.getElementById('l1-reset').addEventListener('click', l1Reset);
+
+function renderLab1() {
+  const W = l1Canvas.width, H = l1Canvas.height;
+  l1Ctx.clearRect(0, 0, W, H);
+  l1Ctx.fillStyle = '#0e1017';
+  l1Ctx.fillRect(0, 0, W, H);
+
+  // Header info inside canvas
+  l1Ctx.fillStyle = '#cfd5e4';
+  l1Ctx.font = 'bold 12.5px -apple-system, sans-serif';
+  l1Ctx.textAlign = 'left';
+  l1Ctx.fillText(
+    `当前真实底牌: ${l1State.trueState === 'A' ? 'A 真宝藏好店 (好信号概率 ' + Math.round(l1State.p*100) + '%)' : 'B 平庸水店 (好信号仅 ' + Math.round((1-l1State.p)*100) + '%)'}`,
+    18, 26
+  );
+
+  // Legend
+  l1Ctx.font = '11px -apple-system, sans-serif';
+  l1Ctx.fillStyle = '#4cd98b'; l1Ctx.fillText('● 选 A (进店/点赞)', 18, 48);
+  l1Ctx.fillStyle = '#f06a6a'; l1Ctx.fillText('● 选 B (避雷/划走)', 140, 48);
+  l1Ctx.fillStyle = '#e8b86d'; l1Ctx.fillText('🔒 = 信息级联锁死 (忽略私信)', 262, 48);
+
+  // Grid of 12 sequential slots (2 rows x 6 cols)
+  const cols = 6, startX = 24, startY = 74, cellW = 84, cellH = 118, gapX = 8, gapY = 14;
+  for (let i = 0; i < 12; i++) {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    const x = startX + c * (cellW + gapX);
+    const y = startY + r * (cellH + gapY);
+    const ag = l1State.agents[i];
+
+    // Card background
+    l1Ctx.fillStyle = ag ? (ag.action === 'A' ? 'rgba(76,217,139,0.12)' : 'rgba(240,106,106,0.12)') : 'rgba(255,255,255,0.03)';
+    l1Ctx.strokeStyle = ag
+      ? (ag.isShock ? '#56ccf2' : (ag.inCascade ? '#e8b86d' : (ag.action === 'A' ? 'rgba(76,217,139,0.5)' : 'rgba(240,106,106,0.5)')))
+      : 'rgba(255,255,255,0.08)';
+    l1Ctx.lineWidth = ag && (ag.inCascade || ag.isShock) ? 2 : 1;
+    l1Ctx.beginPath();
+    l1Ctx.roundRect(x, y, cellW, cellH, 10);
+    l1Ctx.fill();
+    l1Ctx.stroke();
+
+    l1Ctx.fillStyle = '#969db0';
+    l1Ctx.font = '11px -apple-system, sans-serif';
+    l1Ctx.textAlign = 'center';
+    l1Ctx.fillText(`第 ${i + 1} 位`, x + cellW / 2, y + 18);
+
+    if (ag) {
+      // Private signal dot at top-right/center
+      l1Ctx.fillStyle = '#969db0';
+      l1Ctx.font = '10.5px -apple-system, sans-serif';
+      l1Ctx.fillText('私信:', x + cellW / 2 - 12, y + 36);
+      l1Ctx.fillStyle = ag.priv === 'A' ? '#4cd98b' : '#f06a6a';
+      l1Ctx.beginPath();
+      l1Ctx.arc(x + cellW / 2 + 14, y + 32, 5, 0, Math.PI * 2);
+      l1Ctx.fill();
+
+      // Public action
+      l1Ctx.fillStyle = ag.action === 'A' ? '#4cd98b' : '#f06a6a';
+      l1Ctx.font = 'bold 20px -apple-system, sans-serif';
+      l1Ctx.fillText(ag.action, x + cellW / 2, y + 66);
+
+      // Posterior P(A)
+      l1Ctx.fillStyle = '#cfd5e4';
+      l1Ctx.font = '10.5px "SF Mono", monospace';
+      l1Ctx.fillText(`P(A)=${Math.round(ag.postA * 100)}%`, x + cellW / 2, y + 86);
+
+      // Badge
+      if (ag.isShock) {
+        l1Ctx.fillStyle = '#56ccf2';
+        l1Ctx.font = 'bold 10.5px -apple-system, sans-serif';
+        l1Ctx.fillText('⚡ 强证据破局', x + cellW / 2, y + 106);
+      } else if (ag.inCascade) {
+        l1Ctx.fillStyle = '#e8b86d';
+        l1Ctx.font = 'bold 10.5px -apple-system, sans-serif';
+        l1Ctx.fillText(ag.priv !== ag.action ? '🔒 弃私信从众' : '🔒 级联跟进', x + cellW / 2, y + 106);
+      } else {
+        l1Ctx.fillStyle = '#969db0';
+        l1Ctx.font = '10px -apple-system, sans-serif';
+        l1Ctx.fillText('独立揭示信号', x + cellW / 2, y + 106);
+      }
+    } else {
+      l1Ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      l1Ctx.font = '18px -apple-system, sans-serif';
+      l1Ctx.fillText('·', x + cellW / 2, y + 68);
+    }
+  }
+
+  // Bottom bar summary inside canvas
+  const cntA = l1State.agents.filter(a => a.action === 'A').length;
+  const cntB = l1State.agents.filter(a => a.action === 'B').length;
+  const cascadeCount = l1State.agents.filter(a => a.inCascade).length;
+  const wrongActionCount = l1State.agents.filter(a => a.action !== l1State.trueState).length;
+
+  l1Ctx.fillStyle = '#14161e';
+  l1Ctx.beginPath();
+  l1Ctx.roundRect(24, 336, W - 48, 44, 10);
+  l1Ctx.fill();
+  l1Ctx.fillStyle = '#cfd5e4';
+  l1Ctx.font = '12px -apple-system, sans-serif';
+  l1Ctx.textAlign = 'left';
+  const infoText = l1State.agents.length === 0
+    ? '提示：点击右侧控制按钮开始序列推演，对比「公开榜单」与「盲测模式」的根本差异。'
+    : `已进场 ${l1State.agents.length} 人 · 陷入级联人数: ${cascadeCount} 人 · 错误跟风人数: ${wrongActionCount} 人`;
+  l1Ctx.fillText(infoText, 38, 363);
+
+  // Update DOM metrics
+  document.getElementById('l1-m-votes').textContent = `${cntA} : ${cntB}`;
+  const statusEl = document.getElementById('l1-m-status');
+  const verd = document.getElementById('l1-verdict');
+
+  if (l1State.agents.length === 0) {
+    statusEl.textContent = '等待进场';
+    statusEl.style.color = 'var(--cyan)';
+    return;
+  }
+
+  const acc = Math.round(((l1State.agents.length - wrongActionCount) / l1State.agents.length) * 100);
+  const last = l1State.agents[l1State.agents.length - 1];
+  if (!l1State.visible) {
+    statusEl.textContent = `盲测独立 (${acc}% 准)`;
+    statusEl.style.color = 'var(--green)';
+    verd.style.background = 'var(--green-dim)';
+    verd.style.borderColor = 'rgba(76,217,139,0.35)';
+    verd.innerHTML = `🧪 <strong>盲测隔离模式</strong>：每个人只根据自己的私有信号决策，虽有局部误差，但不会发生集体错锁（集体准确率约围绕单人准确率 p=${Math.round(l1State.p*100)}% 波动，且大样本下群体均值必收敛向真相）。`;
+  } else if (last.inCascade && last.action !== l1State.trueState) {
+    statusEl.textContent = `错误级联锁死 (${acc}% 准)`;
+    statusEl.style.color = 'var(--coral)';
+    verd.style.background = 'var(--coral-dim)';
+    verd.style.borderColor = 'rgba(240,106,106,0.38)';
+    verd.innerHTML = `🚨 <strong>反向信息级联爆发！</strong>：仅仅因为开局前两位碰巧收到反常信号，后面所有理性顾客即便自己手里拿到了「真相反证」，贝叶斯算下来也只能随大流选错！此时点「空降强证据破局者」看看级联如何瞬间崩溃。`;
+  } else if (last.inCascade) {
+    statusEl.textContent = `正确级联锁死 (${acc}% 准)`;
+    statusEl.style.color = 'var(--amber)';
+    verd.style.background = 'var(--amber-dim)';
+    verd.style.borderColor = 'rgba(232,184,109,0.38)';
+    verd.innerHTML = `🔒 <strong>正向信息级联锁死</strong>：群体虽已汇聚到正确选项，但从进入级联那一刻起，后续所有人的行为不再暴露任何新信息——系统表面有 ${l1State.agents.length} 票背书，真实有效信息量其实只有最初 2 票！`;
+  } else if (last.isShock) {
+    statusEl.textContent = `破局重构 (${acc}% 准)`;
+    statusEl.style.color = 'var(--cyan)';
+    verd.style.background = 'var(--cyan-dim)';
+    verd.style.borderColor = 'rgba(86,204,242,0.35)';
+    verd.innerHTML = `⚡ <strong>级联脆弱性验证成功！</strong>：因为前面从众者的投票没有信息增量，一位持有高可信度强证据的破局者（等价 3 票独立信息）直接击穿了虚假共识，把后续理性人拉回真实底牌方向。`;
+  } else {
+    statusEl.textContent = `探索积累中 (${acc}% 准)`;
+    statusEl.style.color = 'var(--cyan)';
+    verd.style.background = 'var(--cyan-dim)';
+    verd.style.borderColor = 'rgba(86,204,242,0.32)';
+    verd.innerHTML = `⏳ <strong>尚处于信息积累期</strong>：目前独立公开信号差值尚未达到 |Δ| ≥ 2 的锁死临界点，每位新顾客的行为仍在向市场暴露真实信息。`;
+  }
+}
+renderLab1();
+
+// ============================================================
+// LAB 2: SALGANIK, DODDS & WATTS (2006) MUSICLAB PARALLEL WORLDS
+// ============================================================
+const l2Canvas = document.getElementById('lab2-canvas');
+const l2Ctx = l2Canvas.getContext('2d');
+const l2Alpha = document.getElementById('l2-alpha');
+const l2N = document.getElementById('l2-n');
+
+const NUM_ITEMS = 16;
+// True intrinsic qualities Q_1 .. Q_16 (strictly descending)
+const qualities = Array.from({ length: NUM_ITEMS }, (_, i) => 1.0 - i * 0.052);
+let l2Worlds = [];
+
+function runMusicLab() {
+  const alpha = parseInt(l2Alpha.value, 10) / 100; // 0 .. 2.6
+  const N = parseInt(l2N.value, 10);
+
+  document.getElementById('l2-alpha-val').textContent =
+    `α = ${alpha.toFixed(2)}（${alpha < 0.3 ? '近似独立品鉴' : (alpha > 1.8 ? '极强热榜放大' : '典型社交榜单')}）`;
+  document.getElementById('l2-n-val').textContent = `${N} 人 / 每个世界`;
+
+  l2Worlds = [];
+  for (let w = 0; w < 4; w++) {
+    const counts = new Array(NUM_ITEMS).fill(0);
+    for (let u = 0; u < N; u++) {
+      // Salganik-style choice model: visibility/appeal = exp(quality_weight + alpha * share)
+      const totalVotes = u + 1;
+      const weights = new Array(NUM_ITEMS);
+      let sumW = 0;
+      for (let k = 0; k < NUM_ITEMS; k++) {
+        const popShare = counts[k] / totalVotes;
+        // Intrinsic appeal + social visibility/rank boost
+        const score = 2.6 * qualities[k] + alpha * 5.2 * popShare + (alpha > 0.4 ? alpha * 0.25 * Math.log(1 + counts[k]) : 0);
+        weights[k] = Math.exp(score);
+        sumW += weights[k];
+      }
+      let r = Math.random() * sumW;
+      let picked = 0;
+      for (let k = 0; k < NUM_ITEMS; k++) {
+        r -= weights[k];
+        if (r <= 0) { picked = k; break; }
+      }
+      counts[picked]++;
+    }
+    l2Worlds.push(counts);
+  }
+  renderLab2();
+}
+
+function calcGini(arr) {
+  const sorted = [...arr].sort((a, b) => a - b);
+  const n = sorted.length;
+  const sum = sorted.reduce((a, b) => a + b, 0);
+  if (sum === 0) return 0;
+  let num = 0;
+  for (let i = 0; i < n; i++) num += (2 * (i + 1) - n - 1) * sorted[i];
+  return num / (n * sum);
+}
+
+function getRanks(arr) {
+  const indexed = arr.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v);
+  const ranks = new Array(arr.length);
+  indexed.forEach((item, r) => { ranks[item.i] = r + 1; });
+  return ranks;
+}
+
+function spearman(ranks) {
+  const n = ranks.length;
+  let d2 = 0;
+  for (let i = 0; i < n; i++) {
+    const d = (i + 1) - ranks[i]; // true rank is i+1
+    d2 += d * d;
+  }
+  return 1 - (6 * d2) / (n * (n * n - 1));
+}
+
+function renderLab2() {
+  const W = l2Canvas.width, H = l2Canvas.height;
+  l2Ctx.clearRect(0, 0, W, H);
+  l2Ctx.fillStyle = '#0e1017';
+  l2Ctx.fillRect(0, 0, W, H);
+
+  const worldColors = ['#e8b86d', '#56ccf2', '#4cd98b', '#a78bfa'];
+  const padX = 24, padTop = 30, gap = 16;
+  const boxW = (W - padX * 2 - gap) / 2;
+  const boxH = 168;
+
+  const allRanks = l2Worlds.map(getRanks);
+  const ginis = l2Worlds.map(calcGini);
+  const rhos = allRanks.map(spearman);
+
+  for (let w = 0; w < 4; w++) {
+    const col = w % 2;
+    const row = Math.floor(w / 2);
+    const x0 = padX + col * (boxW + gap);
+    const y0 = padTop + row * (boxH + 18);
+
+    l2Ctx.fillStyle = '#14161e';
+    l2Ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    l2Ctx.lineWidth = 1;
+    l2Ctx.beginPath();
+    l2Ctx.roundRect(x0, y0, boxW, boxH, 12);
+    l2Ctx.fill();
+    l2Ctx.stroke();
+
+    l2Ctx.fillStyle = worldColors[w];
+    l2Ctx.font = 'bold 12px -apple-system, sans-serif';
+    l2Ctx.textAlign = 'left';
+    l2Ctx.fillText(`平行世界 ${w + 1}`, x0 + 12, y0 + 20);
+
+    l2Ctx.fillStyle = '#969db0';
+    l2Ctx.font = '11px "SF Mono", monospace';
+    l2Ctx.textAlign = 'right';
+    l2Ctx.fillText(`Gini=${ginis[w].toFixed(2)}  ρ=${rhos[w].toFixed(2)}`, x0 + boxW - 12, y0 + 20);
+
+    const counts = l2Worlds[w];
+    const maxC = Math.max(...counts, 1);
+    const chartX = x0 + 14, chartY = y0 + 34, chartW = boxW - 28, chartH = boxH - 58;
+    const barW = chartW / NUM_ITEMS - 2;
+
+    for (let i = 0; i < NUM_ITEMS; i++) {
+      const h = (counts[i] / maxC) * chartH;
+      const bx = chartX + i * (barW + 2);
+      const by = chartY + chartH - h;
+      const isMidStar = (i >= 3 && i <= 7) && allRanks[w][i] <= 2;
+      l2Ctx.fillStyle = isMidStar ? '#f06a6a' : worldColors[w];
+      l2Ctx.fillRect(bx, by, barW, h);
+
+      // Show label for item 1, 5, 10, 16
+      if (i === 0 || i === 4 || i === 9 || i === 15) {
+        l2Ctx.fillStyle = '#7f879c';
+        l2Ctx.font = '9.5px -apple-system, sans-serif';
+        l2Ctx.textAlign = 'center';
+        l2Ctx.fillText(`#${i + 1}`, bx + barW / 2, chartY + chartH + 13);
+      }
+    }
+  }
+
+  l2Ctx.fillStyle = '#cfd5e4';
+  l2Ctx.font = '11.5px -apple-system, sans-serif';
+  l2Ctx.textAlign = 'left';
+  l2Ctx.fillText('横轴 #1(最高品质) → #16(最低品质) · 红色柱 = 中等(#4~#8)黑马逆袭进该世界前2名', 24, H - 14);
+
+  const avgGini = ginis.reduce((a, b) => a + b, 0) / 4;
+  const avgRho = rhos.reduce((a, b) => a + b, 0) / 4;
+
+  // Cross-world rank swing for mid-tier (#4..#8 -> indices 3..7)
+  let bestRank = 16, worstRank = 1;
+  let maxSpread = 0, spreadItem = 4;
+  for (let i = 3; i <= 7; i++) {
+    const rList = allRanks.map(r => r[i]);
+    const mn = Math.min(...rList), mx = Math.max(...rList);
+    if (mx - mn >= maxSpread) {
+      maxSpread = mx - mn; bestRank = mn; worstRank = mx; spreadItem = i + 1;
+    }
+  }
+
+  // Unpredictability: average pairwise share MAD across worlds
+  const N = parseInt(l2N.value, 10);
+  let pairDiff = 0, pairs = 0;
+  for (let a = 0; a < 4; a++) {
+    for (let b = a + 1; b < 4; b++) {
+      for (let i = 0; i < NUM_ITEMS; i++) {
+        pairDiff += Math.abs(l2Worlds[a][i] - l2Worlds[b][i]) / N;
+      }
+      pairs++;
+    }
+  }
+  const unpredScore = pairDiff / pairs;
+
+  document.getElementById('l2-m-gini').textContent = avgGini.toFixed(2);
+  document.getElementById('l2-b-gini').style.width = `${Math.min(100, Math.round(avgGini * 125))}%`;
+  document.getElementById('l2-m-rho').textContent = avgRho.toFixed(2);
+  document.getElementById('l2-b-rho').style.width = `${Math.max(5, Math.min(100, Math.round(avgRho * 100)))}%`;
+  document.getElementById('l2-m-unpred').textContent = unpredScore > 0.55 ? `极高 (${unpredScore.toFixed(2)})` : (unpredScore > 0.28 ? `中等 (${unpredScore.toFixed(2)})` : `极低 (${unpredScore.toFixed(2)})`);
+  document.getElementById('l2-m-swing').textContent = `#${bestRank} ↔ #${worstRank}`;
+
+  const alpha = parseInt(l2Alpha.value, 10) / 100;
+  const verd = document.getElementById('l2-verdict');
+  if (alpha < 0.35) {
+    verd.style.background = 'var(--green-dim)';
+    verd.style.borderColor = 'rgba(76,217,139,0.35)';
+    verd.innerHTML = `🧭 <strong>独立品鉴世界（α=${alpha.toFixed(2)}）</strong>：大家看不见别人的热度，4 个平行世界的排名与客观质量高度一致（ρ=${avgRho.toFixed(2)}），头部垄断极弱（Gini=${avgGini.toFixed(2)}），基本没有意外逆袭。`;
+  } else {
+    verd.style.background = 'var(--amber-dim)';
+    verd.style.borderColor = 'rgba(232,184,109,0.38)';
+    verd.innerHTML = `🎲 <strong>MusicLab 平行宇宙分裂（α=${alpha.toFixed(2)}）</strong>：同一批作品的头部集中度跳升至 Gini=${avgGini.toFixed(2)}；中上梯队 <strong>#${spreadItem} 号作品</strong> 在不同平行世界里名次竟在 <strong>#${bestRank} 到 #${worstRank}</strong> 之间剧烈漂移——这就是冷启动随机性与累积优势！`;
+  }
+}
+
+l2Alpha.addEventListener('input', runMusicLab);
+l2N.addEventListener('input', runMusicLab);
+document.getElementById('l2-run').addEventListener('click', runMusicLab);
+document.getElementById('l2-preset-ind').addEventListener('click', () => {
+  l2Alpha.value = 0;
+  runMusicLab();
+});
+document.getElementById('l2-preset-high').addEventListener('click', () => {
+  l2Alpha.value = 240;
+  runMusicLab();
+});
+runMusicLab();
+
+// ============================================================
+// LAB 3: MUCHNIK, ARAL & TAYLOR (2013) ASYMMETRIC SEED BIAS
+// ============================================================
+const l3Canvas = document.getElementById('lab3-canvas');
+const l3Ctx = l3Canvas.getContext('2d');
+const l3Pos = document.getElementById('l3-pos');
+const l3Corr = document.getElementById('l3-corr');
+
+let l3Data = { ctrl: [], up: [], down: [] };
+
+function runLab3() {
+  const posLift = parseInt(l3Pos.value, 10) / 100;   // default 0.32
+  const corrStrength = parseInt(l3Corr.value, 10) / 100; // default 0.92
+
+  document.getElementById('l3-pos-val').textContent = `${Math.round(posLift * 100)}%（${Math.round(posLift * 100) === 32 ? 'Muchnik 实证基准' : '自定义羊群率'}）`;
+  document.getElementById('l3-corr-val').textContent = `${Math.round(corrStrength * 100)}%（${corrStrength > 0.75 ? '高度自我修正' : (corrStrength < 0.3 ? '弱纠偏/易雪崩' : '中等纠偏')}）`;
+
+  const threads = 150;
+  const ctrl = [], up = [], down = [];
+
+  for (let t = 0; t < threads; t++) {
+    // True baseline quality ~ normal-ish around 4.0 expected natural score
+    const baseProbUp = 0.24 + (Math.random() - 0.5) * 0.12;
+    const baseProbDown = 0.08 + (Math.random() - 0.5) * 0.04;
+
+    const simScore = (seed) => {
+      let s = seed;
+      const viewers = 22;
+      for (let v = 0; v < viewers; v++) {
+        let pUp = baseProbUp;
+        let pDown = baseProbDown;
+        if (s > 0) {
+          // Positive social influence amplifies upvote rate and compounds slightly
+          pUp = Math.min(0.85, pUp * (1 + posLift * Math.min(2.2, 0.75 + s * 0.18)));
+          pDown *= 0.85;
+        } else if (s < 0) {
+          // Asymmetric bystander correction on negative scores
+          const comp = corrStrength * Math.min(1.8, Math.abs(s) * 0.65);
+          pUp = Math.min(0.75, pUp * (1 + comp * 0.85));
+          pDown = pDown * (1 + (1 - corrStrength) * 1.15);
+        }
+        const r = Math.random();
+        if (r < pUp) s += 1;
+        else if (r < pUp + pDown) s -= 1;
+      }
+      return s;
+    };
+
+    ctrl.push(simScore(0));
+    up.push(simScore(1));
+    down.push(simScore(-1));
+  }
+
+  l3Data = { ctrl, up, down };
+  renderLab3();
+}
+
+function renderLab3() {
+  const W = l3Canvas.width, H = l3Canvas.height;
+  l3Ctx.clearRect(0, 0, W, H);
+  l3Ctx.fillStyle = '#0e1017';
+  l3Ctx.fillRect(0, 0, W, H);
+
+  const avg = arr => arr.reduce((a, b) => a + b, 0) / arr.length;
+  const mCtrl = avg(l3Data.ctrl);
+  const mUp = avg(l3Data.up);
+  const mDown = avg(l3Data.down);
+
+  const upGainPct = mCtrl > 0.2 ? ((mUp - mCtrl) / mCtrl) * 100 : 0;
+  const downDiffPct = mCtrl > 0.2 ? ((mDown - mCtrl) / mCtrl) * 100 : 0;
+
+  // Draw histogram / distribution bars for scores -3 to +14
+  const minBin = -2, maxBin = 14;
+  const numBins = maxBin - minBin + 1;
+  const padL = 44, padR = 20, padT = 56, padB = 54;
+  const pW = W - padL - padR, pH = H - padT - padB;
+
+  const getCounts = (arr) => {
+    const c = new Array(numBins).fill(0);
+    arr.forEach(v => {
+      const idx = Math.max(0, Math.min(numBins - 1, Math.round(v) - minBin));
+      c[idx]++;
+    });
+    return c;
+  };
+
+  const cCtrl = getCounts(l3Data.ctrl);
+  const cUp = getCounts(l3Data.up);
+  const cDown = getCounts(l3Data.down);
+  const maxFreq = Math.max(...cCtrl, ...cUp, ...cDown, 10);
+
+  // Title & legend
+  l3Ctx.fillStyle = '#cfd5e4';
+  l3Ctx.font = 'bold 12.5px -apple-system, sans-serif';
+  l3Ctx.textAlign = 'left';
+  l3Ctx.fillText('150 组随机内容最终净得分分布（横轴为最终点赞净分）', padL, 24);
+
+  l3Ctx.font = '11px -apple-system, sans-serif';
+  l3Ctx.fillStyle = '#969db0'; l3Ctx.fillText(`● 无干预均值: ${mCtrl.toFixed(2)}`, padL, 43);
+  l3Ctx.fillStyle = '#4cd98b'; l3Ctx.fillText(`● +1 正向种子均值: ${mUp.toFixed(2)}`, padL + 150, 43);
+  l3Ctx.fillStyle = '#f06a6a'; l3Ctx.fillText(`● -1 负向种子均值: ${mDown.toFixed(2)}`, padL + 335, 43);
+
+  // Grid lines
+  l3Ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  l3Ctx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (pH * g) / 4;
+    l3Ctx.beginPath(); l3Ctx.moveTo(padL, y); l3Ctx.lineTo(padL + pW, y); l3Ctx.stroke();
+  }
+
+  // Draw smooth frequency polygons for 3 treatments
+  const drawPoly = (counts, strokeCol, fillCol) => {
+    l3Ctx.beginPath();
+    counts.forEach((cnt, idx) => {
+      const x = padL + (idx / (numBins - 1)) * pW;
+      const y = padT + pH - (cnt / maxFreq) * pH;
+      if (idx === 0) l3Ctx.moveTo(x, y); else l3Ctx.lineTo(x, y);
+    });
+    l3Ctx.strokeStyle = strokeCol;
+    l3Ctx.lineWidth = 2.6;
+    l3Ctx.stroke();
+
+    l3Ctx.lineTo(padL + pW, padT + pH);
+    l3Ctx.lineTo(padL, padT + pH);
+    l3Ctx.closePath();
+    l3Ctx.fillStyle = fillCol;
+    l3Ctx.fill();
+  };
+
+  drawPoly(cCtrl, '#969db0', 'rgba(150, 157, 176, 0.12)');
+  drawPoly(cDown, '#f06a6a', 'rgba(240, 106, 106, 0.10)');
+  drawPoly(cUp, '#4cd98b', 'rgba(76, 217, 139, 0.16)');
+
+  // Vertical mean lines
+  const valToX = v => padL + ((v - minBin) / (maxBin - minBin)) * pW;
+  [
+    { v: mCtrl, c: '#969db0' },
+    { v: mDown, c: '#f06a6a' },
+    { v: mUp, c: '#4cd98b' }
+  ].forEach(item => {
+    const x = Math.max(padL, Math.min(padL + pW, valToX(item.v)));
+    l3Ctx.strokeStyle = item.c;
+    l3Ctx.setLineDash([5, 4]);
+    l3Ctx.beginPath(); l3Ctx.moveTo(x, padT); l3Ctx.lineTo(x, padT + pH); l3Ctx.stroke();
+    l3Ctx.setLineDash([]);
+  });
+
+  // X ticks
+  l3Ctx.fillStyle = '#969db0';
+  l3Ctx.font = '11px -apple-system, sans-serif';
+  l3Ctx.textAlign = 'center';
+  for (let b = minBin; b <= maxBin; b += 2) {
+    const x = valToX(b);
+    l3Ctx.fillText(b >= 0 ? `+${b}` : `${b}`, x, padT + pH + 20);
+  }
+  l3Ctx.fillText('最终净点赞得分', padL + pW / 2, H - 12);
+
+  // Metrics & Verdict
+  document.getElementById('l3-m-up').textContent = `${upGainPct >= 0 ? '+' : ''}${upGainPct.toFixed(1)}%`;
+  const downEl = document.getElementById('l3-m-down');
+  downEl.textContent = `${downDiffPct >= 0 ? '+' : ''}${downDiffPct.toFixed(1)}%`;
+  downEl.style.color = downDiffPct < -10 ? 'var(--coral)' : 'var(--amber)';
+
+  const verd = document.getElementById('l3-verdict');
+  if (Math.abs(downDiffPct) < 8 && upGainPct > 15) {
+    verd.style.background = 'var(--green-dim)';
+    verd.style.borderColor = 'rgba(76,217,139,0.35)';
+    verd.innerHTML = `🔬 <strong>复现 Muchnik et al. (2013) 经典不对称性</strong>：仅 1 枚正向种子就推高最终均值 <strong>+${upGainPct.toFixed(1)}%</strong>（绿线显著右移）；而孤立负向种子被同情纠偏吸收至 <strong>${downDiffPct.toFixed(1)}%</strong>（红线紧贴灰线）。`;
+  } else if (downDiffPct < -12) {
+    verd.style.background = 'var(--coral-dim)';
+    verd.style.borderColor = 'rgba(240,106,106,0.38)';
+    verd.innerHTML = `⚠️ <strong>弱纠偏生态警告</strong>：当社区缺乏客观旁观者纠偏（低同情修正）时，哪怕 1 个恶意初始差评也会滚雪球放大成 <strong>${downDiffPct.toFixed(1)}%</strong> 的长期伤害！`;
+  } else {
+    verd.style.background = 'var(--cyan-dim)';
+    verd.style.borderColor = 'rgba(86,204,242,0.32)';
+    verd.innerHTML = `📊 <strong>实验结果对照</strong>：+1 正向种子净增益 <strong>+${upGainPct.toFixed(1)}%</strong>，-1 负向种子净偏移 <strong>${downDiffPct.toFixed(1)}%</strong>。`;
+  }
+}
+
+l3Pos.addEventListener('input', runLab3);
+l3Corr.addEventListener('input', runLab3);
+document.getElementById('l3-run').addEventListener('click', runLab3);
+document.getElementById('l3-preset-sci').addEventListener('click', () => {
+  l3Pos.value = 32; l3Corr.value = 92; runLab3();
+});
+document.getElementById('l3-preset-toxic').addEventListener('click', () => {
+  l3Pos.value = 40; l3Corr.value = 12; runLab3();
+});
+runLab3();
+
+// ============================================================
+// QUIZ
+// ============================================================
+const answers = {
+  q1: {
+    right: 'B',
+    ok: '✅ 正确！BHW (1992) 的震撼之处恰恰在于「全员理性」：当公开净票差来到 2:0 时，前两人的行为合力已经等价于 2 份独立信号，按贝叶斯更新严格胜过第 3 人手里的 1 份反向信号。于是理性人会集体停止暴露私有信息，系统锁死在级联里。',
+    err: '❌ 回到实验台 1 点一下「演示前 2 位反常误导」：信息级联不是因为人非理性盲从，而是前 2 人的公开合力在贝叶斯公式里权重压过了第 3 人的单枚反向信号；同时级联是高度脆弱而非不可推翻的。正确答案是 B。'
+  },
+  q2: {
+    right: 'B',
+    ok: '✅ 正确！Salganik, Dodds & Watts (2006) 的核心结论是双刃剑效应：社会影响同时推高了「不平等度（强者愈强）」与「不可预测性（同样质量的作品在不同平行世界名次剧烈漂移）」。质量只管极值（最好不惨、最差不红），中上梯队全看早发路径依赖。',
+    err: '❌ 到实验台 2 把 α 调到 2.0 连点几次「重新投放 4 个平行世界」看看红柱黑马！社会影响越大，跨世界排名反而越不可预测。正确答案是 B。'
+  },
+  q3: {
+    right: 'B',
+    ok: '✅ 正确！Muchnik, Aral & Taylor (2013) 证明正面社会影响会产生显著羊群滚雪球（跟赞率 +32%，最终得分 +25%），而孤立负向干预会触发后续用户的公平纠偏心理，把负偏置几乎中和归零。',
+    err: '❌ 回到实验台 3 查看绿线（+1 种子）与红线（-1 种子）的对比：真实社区里正负种子高度不对称，1 枚孤立差评常被旁观者纠偏抹平，但 1 枚正面点赞却能滚出 +25% 溢价。选 B。'
+  }
+};
+
+let lastSummary = '';
+document.getElementById('submit-quiz').addEventListener('click', () => {
+  let score = 0;
+  const picks = [];
+  ['q1', 'q2', 'q3'].forEach((k, idx) => {
+    const sel = document.querySelector(`input[name="${k}"]:checked`);
+    const fb = document.getElementById(`fb-${idx + 1}`);
+    const val = sel ? sel.value : '未作答';
+    picks.push(`Q${idx + 1}:${val}`);
+    if (val === answers[k].right) {
+      score++;
+      fb.className = 'feedback ok';
+      fb.textContent = answers[k].ok;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = answers[k].err;
+    }
+  });
+  const box = document.getElementById('score-box');
+  box.style.display = 'flex';
+  document.getElementById('score-text').textContent = `本次得分：${score} / 3`;
+  lastSummary = `【ZPD Day 07 答题反馈】得分 ${score}/3（${picks.join('，')}）。请帮我更新 learning_log.json 并据此调整明天的认知难度。`;
+  document.getElementById('copy-hint').textContent = score === 3
+    ? '完美掌握！明天可从「信息级联」推进到「双曲线贴现」或「漂移扩散模型（DDM）」！'
+    : '建议回到上方 3 个实验台对比贝叶斯级联锁死、平行世界 α 值与不对称种子分布后再试一次！';
+});
+
+document.getElementById('copy-quiz').addEventListener('click', async () => {
+  if (!lastSummary) {
+    alert('请先点击「提交并核验答案」哦！');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(lastSummary);
+    document.getElementById('copy-hint').textContent = '已复制到剪贴板！直接粘贴发给 AI 即可同步学习记录。';
+  } catch (e) {
+    prompt('复制下方文本发给 AI：', lastSummary);
+  }
+});
+</script>
+</body>
+</html>
