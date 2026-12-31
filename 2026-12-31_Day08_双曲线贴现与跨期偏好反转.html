@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Day 08 · 双曲线贴现与跨期偏好反转：为什么「今天立减 20」吊打「下周返 40」？</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #14161e;
+    --surface-2: #1c1f2b;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #eef1f7;
+    --muted: #969db0;
+    --amber: #e8b86d;
+    --amber-dim: rgba(232, 184, 109, 0.14);
+    --cyan: #56ccf2;
+    --cyan-dim: rgba(86, 204, 242, 0.12);
+    --coral: #f06a6a;
+    --coral-dim: rgba(240, 106, 106, 0.14);
+    --green: #4cd98b;
+    --green-dim: rgba(76, 217, 139, 0.14);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167, 139, 250, 0.14);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(circle at 14% 0%, rgba(232,184,109,0.09), transparent 44%),
+                radial-gradient(circle at 86% 18%, rgba(86,204,242,0.08), transparent 42%),
+                var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    padding-bottom: 96px;
+  }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 12, 16, 0.86);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1080px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 14px; }
+  .back-link {
+    font-size: 12.5px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+    transition: all 0.2s;
+  }
+  .back-link:hover { color: #fff; border-color: rgba(255,255,255,0.28); }
+  .brand { font-size: 13px; color: var(--amber); font-weight: 600; letter-spacing: 0.05em; text-decoration: none; }
+  .nav-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .nav-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: #fff; }
+
+  /* Hero */
+  .hero { padding: 54px 0 36px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--amber); background: var(--amber-dim); border: 1px solid rgba(232,184,109,0.35);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(26px, 4.0vw, 40px);
+    line-height: 1.25; letter-spacing: -0.02em; font-weight: 800;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #ffffff 18%, #e8b86d 56%, #56ccf2 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-lead { font-size: 16.5px; color: #c8cedd; max-width: 920px; margin-bottom: 28px; }
+  .zpd-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+  }
+  .zpd-item-label { font-size: 12px; color: var(--amber); font-weight: 600; margin-bottom: 4px; }
+  .zpd-item-text { font-size: 13.5px; color: var(--muted); }
+
+  /* Sections */
+  section { margin-top: 58px; }
+  .section-tag {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--cyan);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  h2 { font-size: 25px; font-weight: 750; margin-bottom: 16px; color: #fff; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: #f2f4fa; }
+  p { margin-bottom: 14px; color: #cfd5e4; font-size: 15.5px; }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 5px; font-size: 0.9em; color: #f2d59c;
+  }
+
+  .formula-box {
+    background: #101219; border: 1px solid rgba(232,184,109,0.26); border-radius: 12px;
+    padding: 15px 18px; margin: 16px 0; font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px; color: #fff2da; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+  }
+  .formula-note { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 13px; color: var(--muted); }
+  .callout {
+    border-left: 3px solid var(--amber);
+    background: linear-gradient(90deg, rgba(232,184,109,0.1), transparent);
+    padding: 16px 20px; border-radius: 0 12px 12px 0; margin: 20px 0;
+    font-size: 15px; color: #f6e7cb;
+  }
+
+  .lab-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    margin: 24px 0;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.32);
+  }
+  .lab-header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .lab-title { font-size: 18px; font-weight: 700; color: #fff; }
+  .lab-sub { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+  .pill {
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(86,204,242,0.3);
+    white-space: nowrap;
+  }
+
+  .lab-grid-2 {
+    display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 22px; align-items: start;
+  }
+  @media (max-width: 860px) {
+    .lab-grid-2 { grid-template-columns: 1fr; }
+    .lab-card { padding: 18px; }
+    .container { padding: 0 16px; }
+  }
+
+  canvas {
+    width: 100%; height: auto; display: block;
+    background: #0e1017; border: 1px solid var(--border); border-radius: 14px;
+  }
+
+  .controls { display: grid; gap: 14px; }
+  .ctrl-group {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px;
+  }
+  .ctrl-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 13.5px; font-weight: 600; margin-bottom: 7px; color: #e8ecf5; flex-wrap: wrap;
+  }
+  .ctrl-val { font-family: "SF Mono", Menlo, monospace; color: var(--amber); font-size: 13px; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--amber); cursor: pointer;
+  }
+
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.btn {
+    background: var(--surface-2); color: #dce2f0; border: 1px solid var(--border);
+    padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s;
+  }
+  button.btn:hover:not(:disabled) { border-color: rgba(255,255,255,0.28); color: #fff; }
+  button.btn.active {
+    background: var(--amber-dim); color: var(--amber); border-color: rgba(232,184,109,0.5);
+  }
+  button.btn.primary {
+    background: linear-gradient(135deg, #e8b86d, #d89b42); color: #121318; border: none;
+  }
+  button.btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+  button.btn.cyan-btn {
+    background: linear-gradient(135deg, #56ccf2, #38a9d6); color: #0b131c; border: none;
+  }
+  button.btn.cyan-btn:hover:not(:disabled) { filter: brightness(1.06); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px;
+  }
+  .metric-box {
+    background: #0f1118; border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px;
+  }
+  .metric-label { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+  .metric-num { font-family: "SF Mono", Menlo, monospace; font-size: 17px; font-weight: 700; color: #fff; }
+
+  .bar-wrap { margin-top: 8px; height: 7px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background-color 0.25s ease; }
+
+  .verdict-box {
+    margin-top: 4px; padding: 12px 15px; border-radius: 11px;
+    border: 1px solid rgba(86,204,242,0.3); background: var(--cyan-dim);
+    font-size: 13.5px; color: #dff5ff; line-height: 1.65;
+  }
+
+  .card-grid-3 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px;
+  }
+  .mini-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+  }
+  .mini-card h4 { font-size: 15.5px; color: var(--amber); margin-bottom: 8px; }
+  .mini-card p { font-size: 14px; color: var(--muted); margin-bottom: 0; }
+
+  /* Quiz */
+  .quiz-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
+    padding: 20px 22px; margin-bottom: 16px;
+  }
+  .quiz-q { font-size: 15.5px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+  .options { display: grid; gap: 8px; }
+  .opt-label {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; cursor: pointer; font-size: 14px; color: #dce2f0; transition: all 0.16s;
+  }
+  .opt-label:hover { border-color: rgba(232,184,109,0.4); }
+  .opt-label input { margin-top: 4px; accent-color: var(--amber); }
+  .feedback {
+    display: none; margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.65;
+  }
+  .feedback.ok { display: block; background: var(--green-dim); border: 1px solid rgba(76,217,139,0.35); color: #d6fce8; }
+  .feedback.err { display: block; background: var(--coral-dim); border: 1px solid rgba(240,106,106,0.35); color: #ffdcdc; }
+
+  .score-box {
+    display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    margin-top: 18px; padding: 16px 20px; border-radius: 14px;
+    background: var(--surface-2); border: 1px solid rgba(232,184,109,0.35);
+  }
+  .score-text { font-size: 18px; font-weight: 800; color: var(--amber); }
+  .copy-hint { font-size: 13px; color: var(--muted); }
+
+  /* References */
+  .ref-list { display: grid; gap: 10px; margin-top: 16px; }
+  .ref-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+    font-size: 13.5px; color: #cfd5e4;
+  }
+  .ref-item a { color: var(--cyan); text-decoration: none; word-break: break-all; }
+  .ref-item a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a class="back-link" href="./index.html">← 返回学习档案馆</a>
+      <a class="brand" href="#top">ZPD DAY 08 · 2026-12-31</a>
+    </div>
+    <div class="nav-links">
+      <a href="#theory">01 跨期贴现机制</a>
+      <a href="#lab1">02 偏好反转交叉台</a>
+      <a href="#lab2">03 神经双系统 β-δ</a>
+      <a href="#lab3">04 即时钩子沙盒</a>
+      <a href="#practice">05 商业实战映射</a>
+      <a href="#quiz">06 原理检验</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container" id="top">
+  <header class="hero">
+    <div class="eyebrow">Vygotsky ZPD · Lv.3 机制与实证模型 · 决策心理学 × 神经经济学</div>
+    <h1>为什么「今天立减 20 元」吊打「下周返现 40 元」，而昨晚立的 Flag 今早就自动作废？</h1>
+    <p class="hero-lead">
+      Day 02 我们拆解了物理刺激与价格的非线性感知，Day 07 看了群体里的羊群级联；今天我们把镜头切进人类决策的另一条隐形坐标轴——<strong>时间维度（Intertemporal Choice）</strong>。在传统金融公式里，只要年化折现率固定，人今天答应「下个月少花、多赚」，到了下个月也应该同样坚持。但真实大脑是一台<strong>双曲线贴现机器</strong>：只要「今天立刻兑现」出现在眼前，边缘神经系统会瞬间推翻理性前额叶昨晚签下的全部长期契约。
+    </p>
+    <div class="zpd-strip">
+      <div>
+        <div class="zpd-item-label">已有知识锚点</div>
+        <div class="zpd-item-text">Day 02 价格与光强的非线性感知、Day 04 前 200ms 注意力劫持、餐饮套餐券与内容完播率实战经验。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">今日 ZPD 跨越区</div>
+        <div class="zpd-item-text">掌握双曲线贴现为何必然导致「动态偏好反转」，并看懂 Laibson 准双曲 β-δ 模型与 McClure (2004) 神经双系统在 fMRI 下的分工博弈。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">实证与实验目标</div>
+        <div class="zpd-item-text">通过 3 个交互实验台亲手验证：曲线交叉反转临界点、天真拖延陷阱与 Ulysses 承诺装置，以及即时钩子与长期复购的 LTV 平衡术。</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: THEORY -->
+  <section id="theory">
+    <div class="section-tag">01 · Core Mechanism</div>
+    <h2>一、为什么时间一靠近，理性契约就会集体翻车？</h2>
+    <p>
+      标准经济学假设人类按<strong>指数贴现（Exponential Discounting）</strong>评估未来回报：<code>V(D) = A · e^(-rD)</code>。它的数学特征是<strong>贴现率恒定</strong>——每多等 1 天，价值按固定比例打折（比如 98%）。在这个模型下，两条奖赏的折现曲线<strong>永不相交</strong>：如果你今天理性觉得「31 天后拿 150 元」比「30 天后拿 100 元」更划算，那么 30 天后面对「明天拿 150 元 vs 今天拿 100 元」，你的选择绝不会改变。
+    </p>
+    <p>
+      但从 <strong>Ainslie (1975)</strong> 到 <strong>Frederick, Loewenstein &amp; O'Donoghue (2002)</strong> 的大量实证反复发现，人类与动物遵守的是<strong>双曲线贴现（Hyperbolic Discounting）</strong>：价值在等待时间接近 <code>D = 0</code>（此时此刻）时急剧抬升，在远期却非常平缓。因为曲线在近端陡峭、远端扁平，<strong>代表「小而近（S）」与「大而远（L）」的两条贴现曲线会在靠近现在时发生交叉——这就是动态偏好反转（Preference Reversal）</strong>！
+    </p>
+
+    <div class="formula-box">
+      <div><code>V_hyp(D) = A / (1 + k·D)</code> &nbsp;&nbsp;vs&nbsp;&nbsp; <code>U_t = u_t + β · Σ δ^τ u_{t+τ}</code></div>
+      <div class="formula-note">左：Mazur/Ainslie 双曲线函数（k 越大越急躁）；右：Laibson (1997) 准双曲 β-δ 模型（β&lt;1 代表「此刻」相对于「任何未来」的断崖式溢价）。</div>
+    </div>
+
+    <p>
+      1997 年，哈佛经济学家 <strong>David Laibson</strong> 用极其优雅的 <strong>准双曲 β-δ 模型</strong> 刻画了这个矛盾：大脑在「现在这一刻（t=0）」和「所有未来时刻（t≥1）」之间砍了一刀——只要不是现在，所有未来收益先集体乘以一个现时偏差系数 <code>β &lt; 1</code>（实证常在 0.5–0.75 之间），然后再按稳健的长期耐心因子 <code>δ</code> 慢慢折现。
+    </p>
+
+    <div class="callout">
+      🧠 <strong>McClure, Laibson, Loewenstein &amp; Cohen (2004, <em>Science</em>) 的 fMRI 铁证：</strong>研究团队在受试者做跨期选择时扫描全脑，发现大脑里确实住着两套彼此拉扯的估值硬件——<br/>
+      ① <strong>β 系统（边缘奖赏区：腹侧纹状体、内侧前额叶 mPFC、后扣带回）</strong>：只有当选项里出现「<em>立刻马上能拿到（d = 0）</em>」时才猛烈亮起，只要推迟哪怕几天就迅速熄火；<br/>
+      ② <strong>δ 系统（认知控制区：外侧前额叶 dlPFC 与后顶叶 PPC）</strong>：无论延迟是今天还是下个月，都稳定均匀地计算性价比。<strong>两者信号激活之差，直接预测受试者会不会被「立得小利」拐跑！</strong>
+    </div>
+  </section>
+
+  <!-- SECTION 2: LAB 1 -->
+  <section id="lab1">
+    <div class="section-tag">02 · Interactive Lab 1</div>
+    <h2>二、实验台 1：指数 vs 双曲线「偏好反转交叉点」动态实验台</h2>
+    <p>
+      拖动下方的<strong>「前端等待天数 t_front」</strong>，模拟你一路向未来走近的过程：当两个奖赏都在 20 天后时，你站在远端平稳区，理智地选择较大的延迟回报 <code>L</code>；一旦你走到距离 <code>S</code> 仅剩 <code>1~2 天</code> 的交叉点以内，两者的主观现值曲线会戏剧性反转！
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">交互实验台：Ainslie 双曲线交叉反转 vs 指数时间一致性</div>
+          <div class="lab-sub">实线 = 双曲线现值 V = A/(1+kD)；虚线 = 同起点指数现值 V = A·e^(-rD)；垂直金线 = 你当前所在的时间观察位置</div>
+        </div>
+        <span class="pill">Ainslie (1975) · Frederick et al. (2002)</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab1-canvas" width="580" height="400"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>距离「小而近奖赏 S」的等待天数 (t_front)</span>
+              <span class="ctrl-val" id="l1-t-val">20 天后</span>
+            </div>
+            <input type="range" id="l1-t" min="0" max="28" value="20" step="1" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>冲动贴现率 k（每天折损锐度）</span>
+              <span class="ctrl-val" id="l1-k-val">k = 0.12 /天</span>
+            </div>
+            <input type="range" id="l1-k" min="3" max="28" value="12" step="1" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>大回报 L 金额（小回报 S 固定 100 元，延迟差 ΔD = 7 天）</span>
+              <span class="ctrl-val" id="l1-l-val">L = 150 元（多等 7 天多 50%）</span>
+            </div>
+            <input type="range" id="l1-l" min="115" max="220" value="150" step="5" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>一键实验预设</span></div>
+            <div class="btn-group">
+              <button class="btn primary" id="l1-preset-far">站在 20 天外远望（理性选 L）</button>
+              <button class="btn cyan-btn" id="l1-preset-now">走到今天 t=0（瞬间反悔选 S）</button>
+              <button class="btn" id="l1-toggle-exp">切换显示/隐藏指数参照线</button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">此刻主观现值：小而近 S (100元)</div>
+              <div class="metric-num" id="l1-m-vs" style="color: var(--coral);">29.4</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">此刻主观现值：大而远 L</div>
+              <div class="metric-num" id="l1-m-vl" style="color: var(--green);">35.4</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l1-verdict">
+            ⏳ 当前距离兑现还有 20 天：双曲线曲线尚未交叉，大回报 150 元胜出！尝试把等待天数滑向 0 天。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: LAB 2 -->
+  <section id="lab2">
+    <div class="section-tag">03 · Interactive Lab 2</div>
+    <h2>三、实验台 2：Laibson β-δ 模型 × McClure 神经双系统博弈台</h2>
+    <p>
+      为什么我们总是真诚地制定「明天起每天早起修图/写脚本/健身」的计划，到了第二天早上却毫不犹豫按掉闹钟？Laibson (1997) 区分了两种人：<strong>天真型（Naive）</strong>以为「明天的自己没有现时偏差 β」，于是每天都放心把任务推给明天；<strong>老练型（Sophisticated）</strong>则知道明天的自己依然会被边缘系统劫持，于是提前设下<strong>承诺装置（Ulysses Contract）</strong>修改 <code>t=0</code> 的损益方程。
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">交互实验台：14 天拖延闭环与「承诺装置」破局 + McClure 双脑区博弈仪</div>
+          <div class="lab-sub">左侧追踪「昨晚规划 vs 今早真实执行率」；右侧实时测算腹侧纹状体 (β) 与外侧前额叶 (δ) 的神经激活对比</div>
+        </div>
+        <span class="pill">Laibson (1997) · McClure et al. (2004)</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab2-canvas" width="580" height="400"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>现时偏差 β（边缘奖赏系统对「未来」的打折度）</span>
+              <span class="ctrl-val" id="l2-beta-val">β = 0.60（典型现时偏差）</span>
+            </div>
+            <input type="range" id="l2-beta" min="35" max="100" value="60" step="5" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>长期耐心因子 δ（外侧前额叶 dlPFC 理性折现）</span>
+              <span class="ctrl-val" id="l2-delta-val">δ = 0.95</span>
+            </div>
+            <input type="range" id="l2-delta" min="80" max="99" value="95" step="1" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>即刻付出成本 C_0（早起痛苦 / 立刻动笔摩擦）</span>
+              <span class="ctrl-val" id="l2-cost-val">C_0 = 65 痛感单位</span>
+            </div>
+            <input type="range" id="l2-cost" min="30" max="100" value="65" step="5" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>决策者认知与制度模式</span></div>
+            <div class="btn-group">
+              <button class="btn active" id="l2-mode-naive">天真型 Naive（口头立 Flag）</button>
+              <button class="btn" id="l2-mode-commit">老练型 + 承诺装置（押金/公开锁定）</button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">昨晚规划净效用（推到明天做）</div>
+              <div class="metric-num" id="l2-m-plan" style="color: var(--cyan);">+20.5</div>
+              <div class="bar-wrap"><div class="bar-fill" id="l2-b-plan" style="width: 72%; background: var(--cyan);"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">今早真实净效用（此刻立即做）</div>
+              <div class="metric-num" id="l2-m-exec" style="color: var(--coral);">-11.4</div>
+              <div class="bar-wrap"><div class="bar-fill" id="l2-b-exec" style="width: 28%; background: var(--coral);"></div></div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l2-verdict">
+            🔄 <strong>天真拖延陷阱</strong>：昨晚算下来净收益为正，但今天一醒来面对即时痛感 C_0，未来收益被 β=0.60 拦腰折断，导致连续 14 天「今晚决定明天一定做」。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: LAB 3 -->
+  <section id="lab3">
+    <div class="section-tag">04 · Interactive Lab 3</div>
+    <h2>四、实验台 3：商业视觉与内容转化「即时钩子 × 延迟信任」LTV 沙盒</h2>
+    <p>
+      理解了 <code>β-δ</code> 双系统，就能看透几乎所有商业转化与内容运营的底层悖论：<strong>没有 <code>t=0</code> 即时钩子（喂饱 β 系统），用户滑走前根本等不到你的长线价值；但如果只靠夸张标题党或虚假立减把期望透支光，后续期望违背会彻底摧毁复购与口碑（LTV）</strong>。调节下方参数，寻找不同受众场景下的最优配比！
+    </p>
+
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">交互实验台：首日点击转化 (CTR) × 7 日兑现留存 × 30 日复购 LTV 曲线</div>
+          <div class="lab-sub">检验「纯慢热长铺垫」「空心标题党/虚假满减」与「高定样本即时体验化」三种策略的全周期收益</div>
+        </div>
+        <span class="pill">β-System Hook × δ-System LTV</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab3-canvas" width="580" height="400"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>t=0 即时视觉/利益钩子强度 H_0</span>
+              <span class="ctrl-val" id="l3-hook-val">68%（强前3秒抓手）</span>
+            </div>
+            <input type="range" id="l3-hook" min="5" max="100" value="68" step="5" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>核心真实交付与长期硬实力 Q_real</span>
+              <span class="ctrl-val" id="l3-qual-val">82%（高定实拍/真干货）</span>
+            </div>
+            <input type="range" id="l3-qual" min="20" max="100" value="82" step="5" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span>受众贴现特征预设场景</span></div>
+            <div class="btn-group">
+              <button class="btn active" id="l3-sc-feed">公域快刷信息流（低 β=0.45）</button>
+              <button class="btn" id="l3-sc-b2b">高客单餐饮老板选片（高 β=0.78）</button>
+              <button class="btn cyan-btn" id="l3-sc-trap">空心标题党对照（H=95 / Q=35）</button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">Day 0 首跳点击/进店转化率</div>
+              <div class="metric-num" id="l3-m-ctr" style="color: var(--cyan);">7.4%</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">30 日综合净商业价值 (LTV 指数)</div>
+              <div class="metric-num" id="l3-m-ltv" style="color: var(--green);">84.2</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l3-verdict">
+            ✨ <strong>最优双系统耦合区</strong>：用 68% 的高质感即时样本抓住 β 边缘系统，同时用 82% 的真实硬交付在核销后兑现惊喜，首跳率与 30 日复购口碑双丰收。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: COMMERCIAL APPLICATION -->
+  <section id="practice">
+    <div class="section-tag">05 · Domain Transfer</div>
+    <h2>五、商业实战映射：映物视觉 × 餐饮定价 × 个人工作流承诺锁</h2>
+    <div class="card-grid-3">
+      <div class="mini-card">
+        <h4>1. 把「未来好菜」翻译成「t=0 口腔高光」</h4>
+        <p>餐饮客户买单前看的是「还没吃到的未来体验（t&gt;0）」，天然被受众 <code>β</code> 折现打六折。映物视觉拍首图和 3 秒动态短视频时，不能先铺环境空镜再慢慢上菜，必须把<strong>油爆瞬间、拉丝断口或炭火焦边</strong>放在第 0 秒（直接喂饱边缘系统），再用后续组图承接环境、门头与信任背书（δ 系统）。</p>
+      </div>
+      <div class="mini-card">
+        <h4>2. 套餐定价：为什么「点单立减」胜过「下次满减券」？</h4>
+        <p>跨期实验证明，把 20 元让利拆成「当场立减 20 元」，直接命中 <code>d=0</code> 的腹侧纹状体溢价，转化威力远超「核销后送 40 元下次代金券」（后者要跨过 <code>β</code> 断崖再乘 <code>δ^t</code>）。如果要做复购锁定，不如反过来用<strong>「今天免费加赠一道即刻可尝的小甜品 + 下次预约优先保留席位」</strong>。</p>
+      </div>
+      <div class="mini-card">
+        <h4>3. 用「Ulysses 承诺装置」治好 AI 工作流与自媒体拖延</h4>
+        <p>如果仅靠「今晚立志明天出 3 篇文案」，<code>β</code> 系统每天早上都会赢。老练的做法是给自己的 <code>t=0</code> 加摩擦或提前锁定：比如把自动化脚本定时在 10:30 自动拉起半成品简报（把启动痛感 <code>C_0</code> 砍半），或在社群公开预告交付时间（提高反悔的社交声誉成本）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: QUIZ -->
+  <section id="quiz">
+    <div class="section-tag">06 · Mastery Check</div>
+    <h2>六、核心原理检验（3 题 · 提交即核验并生成进度摘要）</h2>
+
+    <div class="quiz-item">
+      <div class="quiz-q">Q1. 为什么在双曲线贴现模型（V = A / (1 + kD)）下，人会在 30 天前理性选择「第 31 天拿 150 元」而非「第 30 天拿 100 元」，但到了第 30 天当场却反而选了「今天拿 100 元」？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q1" value="A" /> A. 因为指数贴现曲线会随着等待时间缩短而加速陡峭，任何贴现模型只要等待时间缩短都会发生反转。</label>
+        <label class="opt-label"><input type="radio" name="q1" value="B" /> B. 因为双曲线函数在靠近 D=0 处急剧陡峭、在远期趋于平缓，导致「小而近」与「大而远」两条价值曲线在靠近兑现期时相交反转；而固定比例的指数贴现永远不会交叉反转。</label>
+        <label class="opt-label"><input type="radio" name="q1" value="C" /> C. 因为人类对金额本身存在线性感知误差，隔了一夜大脑就把 150 元自动识别成了 90 元。</label>
+      </div>
+      <div class="feedback" id="fb-1"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="quiz-q">Q2. 根据 McClure、Laibson、Loewenstein &amp; Cohen (2004, <em>Science</em>) 的 fMRI 脑成像研究，当大脑面对跨期金钱选择时，β 系统与 δ 系统在神经激活上有何本质区别？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q2" value="A" /> A. 大脑并不存在两个系统，所有跨期选择都由外侧前额叶单一区域按绝对折现率计算。</label>
+        <label class="opt-label"><input type="radio" name="q2" value="B" /> B. 只有选延迟奖赏时腹侧纹状体才会强烈激活，选即时奖赏时边缘系统反而保持静默。</label>
+        <label class="opt-label"><input type="radio" name="q2" value="C" /> C. 边缘奖赏区（腹侧纹状体、mPFC 等 β 系统）仅在选项包含「即刻可得（d=0）」时不成比例地强烈激活；而外侧前额叶与后顶叶（δ 系统）则在所有远近选项中稳定激活，二者活动比例预测是否冲动选小利。</label>
+      </div>
+      <div class="feedback" id="fb-2"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="quiz-q">Q3. 在 Laibson (1997) 准双曲 β-δ 模型（β &lt; 1）中，为什么「天真型（Naive）」决策者会陷入日复一日的拖延，而「老练型（Sophisticated）」决策者如何真正破局？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q3" value="A" /> A. 天真型误以为「明天的自己会按没有现时偏差的纯 δ 理性去执行」，因此安心把任务推到明天，结果明天变成新的 t=0 时再次被 β 劫持；老练型清醒预判到未来的自己依然有 β&lt;1 缺陷，于是提前设置不可撤销的「承诺装置（Commitment Device）」改写 t=0 的即时损益。</label>
+        <label class="opt-label"><input type="radio" name="q3" value="B" /> B. 天真型是因为完全没有外侧前额叶（δ=0），老练型则靠每天反复口头喊口号即可让 β 永久自动变成 1.0。</label>
+        <label class="opt-label"><input type="radio" name="q3" value="C" /> C. 只要把未来回报时间拉得足够长（比如 10 年后才见效），天真型反而会因为畏惧遥远未来而立刻行动。</label>
+      </div>
+      <div class="feedback" id="fb-3"></div>
+    </div>
+
+    <div class="btn-group" style="margin-top: 18px;">
+      <button class="btn primary" id="submit-quiz">提交并核验答案</button>
+      <button class="btn" id="copy-quiz">一键复制答题摘要</button>
+    </div>
+
+    <div class="score-box" id="score-box">
+      <div class="score-text" id="score-text">本次得分：0 / 3</div>
+      <div class="copy-hint" id="copy-hint">点击「一键复制答题摘要」后直接发给 AI 即可同步认知进度。</div>
+    </div>
+  </section>
+
+  <!-- SECTION 7: REFERENCES -->
+  <section id="references">
+    <div class="section-tag">07 · Verified References</div>
+    <h2>七、全部可核实学术参考来源</h2>
+    <div class="ref-list">
+      <div class="ref-item">
+        <strong>[1] Ainslie, G. (1975).</strong> Specious reward: A behavioral theory of impulsiveness and impulse control. <em>Psychological Bulletin</em>, 82(4), 463–496.<br />
+        DOI: <a href="https://doi.org/10.1037/h0076860" target="_blank" rel="noopener">https://doi.org/10.1037/h0076860</a>
+      </div>
+      <div class="ref-item">
+        <strong>[2] Laibson, D. (1997).</strong> Golden Eggs and Hyperbolic Discounting. <em>The Quarterly Journal of Economics</em>, 112(2), 443–478.<br />
+        DOI: <a href="https://doi.org/10.1162/003355397555253" target="_blank" rel="noopener">https://doi.org/10.1162/003355397555253</a>
+      </div>
+      <div class="ref-item">
+        <strong>[3] Frederick, S., Loewenstein, G., &amp; O'Donoghue, T. (2002).</strong> Time Discounting and Time Preference: A Critical Review. <em>Journal of Economic Literature</em>, 40(2), 351–401.<br />
+        DOI: <a href="https://doi.org/10.1257/002205102320161311" target="_blank" rel="noopener">https://doi.org/10.1257/002205102320161311</a>
+      </div>
+      <div class="ref-item">
+        <strong>[4] McClure, S. M., Laibson, D. I., Loewenstein, G., &amp; Cohen, J. D. (2004).</strong> Separate Neural Systems Value Immediate and Delayed Monetary Rewards. <em>Science</em>, 306(5695), 503–507.<br />
+        DOI: <a href="https://doi.org/10.1126/science.1100907" target="_blank" rel="noopener">https://doi.org/10.1126/science.1100907</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ============================================================
+// LAB 1: HYPERBOLIC VS EXPONENTIAL PREFERENCE REVERSAL
+// ============================================================
+const l1Canvas = document.getElementById('lab1-canvas');
+const l1Ctx = l1Canvas.getContext('2d');
+const l1T = document.getElementById('l1-t');
+const l1K = document.getElementById('l1-k');
+const l1L = document.getElementById('l1-l');
+let showExp = true;
+
+function renderLab1() {
+  const tFront = parseInt(l1T.value, 10); // distance to S (days)
+  const k = parseInt(l1K.value, 10) / 100; // hyperbolic k
+  const L = parseInt(l1L.value, 10);
+  const S = 100;
+  const deltaD = 7; // L is always 7 days later than S
+
+  // Exponential rate calibrated to match at midpoint or fixed rational rate
+  const rExp = k * 0.45;
+
+  document.getElementById('l1-t-val').textContent = tFront === 0 ? '0 天（就在此刻！）' : `${tFront} 天后`;
+  document.getElementById('l1-k-val').textContent = `k = ${k.toFixed(2)} /天（${k >= 0.18 ? '高度急躁' : (k <= 0.06 ? '较有耐心' : '常态双曲')}）`;
+  document.getElementById('l1-l-val').textContent = `L = ${L} 元（多等 7 天多 ${L - S}%）`;
+
+  const W = l1Canvas.width, H = l1Canvas.height;
+  l1Ctx.clearRect(0, 0, W, H);
+  l1Ctx.fillStyle = '#0e1017';
+  l1Ctx.fillRect(0, 0, W, H);
+
+  const padL = 52, padR = 24, padT = 46, padB = 56;
+  const pW = W - padL - padR, pH = H - padT - padB;
+  const maxD = 28;
+  const maxV = Math.max(230, L + 15);
+
+  const dToX = d => padL + (d / maxD) * pW;
+  const vToY = v => padT + pH - (v / maxV) * pH;
+
+  // Title & legend
+  l1Ctx.fillStyle = '#cfd5e4';
+  l1Ctx.font = 'bold 12px -apple-system, sans-serif';
+  l1Ctx.textAlign = 'left';
+  l1Ctx.fillText('横轴：到较小奖赏 S 的距离 D (天) · 越往左越靠近「此刻」', padL, 22);
+
+  l1Ctx.font = '11px -apple-system, sans-serif';
+  l1Ctx.fillStyle = '#f06a6a'; l1Ctx.fillText('— S (100元, 立刻)', padL, 38);
+  l1Ctx.fillStyle = '#4cd98b'; l1Ctx.fillText(`— L (${L}元, +7天)`, padL + 135, 38);
+  if (showExp) {
+    l1Ctx.fillStyle = '#969db0'; l1Ctx.fillText('--- 指数参照 (永不反转)', padL + 280, 38);
+  }
+
+  // Grid
+  l1Ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  l1Ctx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (pH * g) / 4;
+    l1Ctx.beginPath(); l1Ctx.moveTo(padL, y); l1Ctx.lineTo(padL + pW, y); l1Ctx.stroke();
+    const val = Math.round(maxV * (1 - g / 4));
+    l1Ctx.fillStyle = '#7f879c';
+    l1Ctx.font = '10px "SF Mono", monospace';
+    l1Ctx.textAlign = 'right';
+    l1Ctx.fillText(val, padL - 8, y + 4);
+  }
+
+  const hypS = d => S / (1 + k * d);
+  const hypL = d => L / (1 + k * (d + deltaD));
+  const expS = d => S * Math.exp(-rExp * d);
+  const expL = d => L * Math.exp(-rExp * (d + deltaD));
+
+  // Crossing point D* where S/(1+kD) = L/(1+k(D+deltaD))
+  // S(1 + kD + k*deltaD) = L(1 + kD) => kD(L - S) = S(1 + k*deltaD) - L
+  const dStar = (S * (1 + k * deltaD) - L) / (k * (L - S));
+
+  // Shade reversal zone [0, dStar]
+  if (dStar > 0) {
+    const xCross = dToX(Math.min(maxD, dStar));
+    l1Ctx.fillStyle = 'rgba(240, 106, 106, 0.09)';
+    l1Ctx.fillRect(padL, padT, xCross - padL, pH);
+    l1Ctx.strokeStyle = 'rgba(240, 106, 106, 0.5)';
+    l1Ctx.setLineDash([4, 4]);
+    l1Ctx.beginPath(); l1Ctx.moveTo(xCross, padT); l1Ctx.lineTo(xCross, padT + pH); l1Ctx.stroke();
+    l1Ctx.setLineDash([]);
+    if (dStar <= maxD - 2) {
+      l1Ctx.fillStyle = '#f06a6a';
+      l1Ctx.font = 'bold 10.5px -apple-system, sans-serif';
+      l1Ctx.textAlign = 'left';
+      l1Ctx.fillText(`交叉反转点 D*=${dStar.toFixed(1)}天`, xCross + 5, padT + 16);
+    }
+  }
+
+  const drawCurve = (fn, color, dashed) => {
+    l1Ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const d = (i / 140) * maxD;
+      const x = dToX(d), y = vToY(fn(d));
+      if (i === 0) l1Ctx.moveTo(x, y); else l1Ctx.lineTo(x, y);
+    }
+    l1Ctx.strokeStyle = color;
+    l1Ctx.lineWidth = dashed ? 1.5 : 2.8;
+    if (dashed) l1Ctx.setLineDash([5, 5]);
+    l1Ctx.stroke();
+    l1Ctx.setLineDash([]);
+  };
+
+  if (showExp) {
+    drawCurve(expS, 'rgba(240,106,106,0.42)', true);
+    drawCurve(expL, 'rgba(76,217,139,0.42)', true);
+  }
+  drawCurve(hypS, '#f06a6a', false);
+  drawCurve(hypL, '#4cd98b', false);
+
+  // Observer vertical line at tFront
+  const xObs = dToX(tFront);
+  const vsNow = hypS(tFront);
+  const vlNow = hypL(tFront);
+
+  l1Ctx.strokeStyle = '#e8b86d';
+  l1Ctx.lineWidth = 2;
+  l1Ctx.beginPath(); l1Ctx.moveTo(xObs, padT); l1Ctx.lineTo(xObs, padT + pH); l1Ctx.stroke();
+
+  // Dots on curves
+  [
+    { y: vToY(vsNow), col: '#f06a6a' },
+    { y: vToY(vlNow), col: '#4cd98b' }
+  ].forEach(pt => {
+    l1Ctx.fillStyle = pt.col;
+    l1Ctx.beginPath(); l1Ctx.arc(xObs, pt.y, 6, 0, Math.PI * 2); l1Ctx.fill();
+    l1Ctx.strokeStyle = '#0e1017'; l1Ctx.lineWidth = 2; l1Ctx.stroke();
+  });
+
+  // Observer label
+  l1Ctx.fillStyle = '#e8b86d';
+  l1Ctx.font = 'bold 11px -apple-system, sans-serif';
+  l1Ctx.textAlign = tFront > 22 ? 'right' : 'left';
+  l1Ctx.fillText(`当前 t=${tFront}天`, tFront > 22 ? xObs - 6 : xObs + 6, padT + pH - 10);
+
+  // X ticks
+  l1Ctx.fillStyle = '#969db0';
+  l1Ctx.font = '11px -apple-system, sans-serif';
+  l1Ctx.textAlign = 'center';
+  for (let d = 0; d <= maxD; d += 7) {
+    l1Ctx.fillText(d === 0 ? '今天(0)' : `${d}天`, dToX(d), padT + pH + 18);
+  }
+  l1Ctx.fillText('← 越靠近「此刻 t=0」，双曲线越陡峭（现时溢价爆炸）', padL + pW / 2, H - 12);
+
+  // Update metrics & verdict
+  const vsEl = document.getElementById('l1-m-vs');
+  const vlEl = document.getElementById('l1-m-vl');
+  vsEl.textContent = vsNow.toFixed(1);
+  vlEl.textContent = vlNow.toFixed(1);
+
+  const verd = document.getElementById('l1-verdict');
+  const farWinnerL = hypL(25) > hypS(25);
+  if (vsNow > vlNow) {
+    verd.style.background = 'var(--coral-dim)';
+    verd.style.borderColor = 'rgba(240,106,106,0.38)';
+    verd.innerHTML = farWinnerL
+      ? `⚡ <strong>偏好反转正在发生！</strong>在 25 天外原本理性选大回报 L（${L}元）；但随着等待缩短至 <strong>${tFront} 天</strong>（跨过交叉点 D*=${dStar.toFixed(1)} 天），即时小奖 S 的主观现值 (${vsNow.toFixed(1)}) 彻底反超 L (${vlNow.toFixed(1)})，大脑当场反悔选小利！`
+      : `⚡ <strong>全程偏爱小而近 S</strong>：当前冲动贴现率极高或溢价不足，S 现值 (${vsNow.toFixed(1)}) 高于 L (${vlNow.toFixed(1)})。`;
+  } else {
+    verd.style.background = 'var(--green-dim)';
+    verd.style.borderColor = 'rgba(76,217,139,0.35)';
+    verd.innerHTML = dStar > 0
+      ? `🧭 <strong>理性延迟占据上风</strong>：当前等待时间 t=${tFront} 天仍在交叉点 D*=${dStar.toFixed(1)} 天右侧，大回报 L (${vlNow.toFixed(1)}) 胜过 S (${vsNow.toFixed(1)})。把滑块往左拖进红色区域试试看！`
+      : `🛡️ <strong>高耐心稳定区间</strong>：当前溢价 L=${L} 元足够大且 k 较小，两条曲线在 D≥0 内甚至未交叉，延迟大回报全程胜出。`;
+  }
+}
+
+l1T.addEventListener('input', renderLab1);
+l1K.addEventListener('input', renderLab1);
+l1L.addEventListener('input', renderLab1);
+document.getElementById('l1-preset-far').addEventListener('click', () => {
+  l1T.value = 22; l1K.value = 12; l1L.value = 150; renderLab1();
+});
+document.getElementById('l1-preset-now').addEventListener('click', () => {
+  l1T.value = 0; l1K.value = 12; l1L.value = 150; renderLab1();
+});
+document.getElementById('l1-toggle-exp').addEventListener('click', () => {
+  showExp = !showExp; renderLab1();
+});
+renderLab1();
+
+// ============================================================
+// LAB 2: LAIBSON BETA-DELTA & MCCLURE DUAL NEURAL SYSTEMS
+// ============================================================
+const l2Canvas = document.getElementById('lab2-canvas');
+const l2Ctx = l2Canvas.getContext('2d');
+const l2Beta = document.getElementById('l2-beta');
+const l2Delta = document.getElementById('l2-delta');
+const l2Cost = document.getElementById('l2-cost');
+let l2Mode = 'naive'; // 'naive' | 'commit'
+
+function renderLab2() {
+  const beta = parseInt(l2Beta.value, 10) / 100;
+  const delta = parseInt(l2Delta.value, 10) / 100;
+  const cost = parseInt(l2Cost.value, 10);
+  const futureBenefit = 90; // Tomorrow's payoff from doing task today
+
+  document.getElementById('l2-beta-val').textContent = `β = ${beta.toFixed(2)}（${beta < 0.55 ? '极强现时冲动' : (beta > 0.85 ? '高自控力' : '典型现时偏差')}）`;
+  document.getElementById('l2-delta-val').textContent = `δ = ${delta.toFixed(2)}`;
+  document.getElementById('l2-cost-val').textContent = `C_0 = ${cost} 痛感单位`;
+
+  // Last night planning for tomorrow (both cost and benefit are in future => beta cancels out!):
+  // U_plan = beta * delta * (-cost + delta * futureBenefit) -> sign depends on (-cost + delta * futureBenefit)
+  const planScore = -cost + delta * futureBenefit;
+
+  // This morning at t=0: cost is immediate (no beta), futureBenefit gets beta * delta!
+  const commitPenalty = l2Mode === 'commit' ? 28 : 0; // Reputation/deposit penalty if skipping today
+  const execScore = -cost + beta * delta * futureBenefit + commitPenalty;
+
+  const W = l2Canvas.width, H = l2Canvas.height;
+  l2Ctx.clearRect(0, 0, W, H);
+  l2Ctx.fillStyle = '#0e1017';
+  l2Ctx.fillRect(0, 0, W, H);
+
+  // Top half: 14-day planning vs execution grid
+  const padL = 24, padR = 24, topY = 22;
+  l2Ctx.fillStyle = '#cfd5e4';
+  l2Ctx.font = 'bold 12px -apple-system, sans-serif';
+  l2Ctx.textAlign = 'left';
+  l2Ctx.fillText('14 天跨期行为追踪：昨晚誓言 (t=1 规划) vs 今早实际行动 (t=0 面对诱惑)', padL, topY);
+
+  const days = 14;
+  const cellW = (W - padL * 2 - 13 * 6) / days;
+  const row1Y = 44, row2Y = 104, cellH = 44;
+
+  // Row labels
+  l2Ctx.font = '11px -apple-system, sans-serif';
+  l2Ctx.fillStyle = '#969db0';
+  l2Ctx.fillText('昨晚规划:', padL, row1Y - 6);
+  l2Ctx.fillText('今早执行:', padL, row2Y - 6);
+
+  const willPlan = planScore > 0;
+  const willExec = execScore > 0;
+
+  for (let d = 0; d < days; d++) {
+    const x = padL + d * (cellW + 6);
+    // Plan row
+    l2Ctx.fillStyle = willPlan ? 'rgba(86, 204, 242, 0.22)' : 'rgba(255,255,255,0.05)';
+    l2Ctx.strokeStyle = willPlan ? 'rgba(86, 204, 242, 0.6)' : 'rgba(255,255,255,0.12)';
+    l2Ctx.beginPath(); l2Ctx.roundRect(x, row1Y, cellW, cellH, 7); l2Ctx.fill(); l2Ctx.stroke();
+    l2Ctx.fillStyle = willPlan ? '#56ccf2' : '#7f879c';
+    l2Ctx.font = 'bold 11px -apple-system, sans-serif';
+    l2Ctx.textAlign = 'center';
+    l2Ctx.fillText(`D${d + 1}`, x + cellW / 2, row1Y + 17);
+    l2Ctx.font = '10px -apple-system, sans-serif';
+    l2Ctx.fillText(willPlan ? '必做' : '算了', x + cellW / 2, row1Y + 34);
+
+    // Exec row
+    const execCol = willExec ? 'rgba(76, 217, 139, 0.22)' : 'rgba(240, 106, 106, 0.20)';
+    const execStroke = willExec ? 'rgba(76, 217, 139, 0.7)' : 'rgba(240, 106, 106, 0.65)';
+    l2Ctx.fillStyle = execCol;
+    l2Ctx.strokeStyle = execStroke;
+    l2Ctx.beginPath(); l2Ctx.roundRect(x, row2Y, cellW, cellH, 7); l2Ctx.fill(); l2Ctx.stroke();
+    l2Ctx.fillStyle = willExec ? '#4cd98b' : '#f06a6a';
+    l2Ctx.font = 'bold 11px -apple-system, sans-serif';
+    l2Ctx.fillText(`D${d + 1}`, x + cellW / 2, row2Y + 17);
+    l2Ctx.font = '10px -apple-system, sans-serif';
+    l2Ctx.fillText(willExec ? '✓成' : '✕鸽', x + cellW / 2, row2Y + 34);
+  }
+
+  // Bottom half: McClure (2004) Neural Dual-System Panel
+  const boxY = 176, boxH = 198;
+  l2Ctx.fillStyle = '#14161e';
+  l2Ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  l2Ctx.beginPath(); l2Ctx.roundRect(padL, boxY, W - padL * 2, boxH, 12); l2Ctx.fill(); l2Ctx.stroke();
+
+  l2Ctx.fillStyle = '#e8b86d';
+  l2Ctx.font = 'bold 12px -apple-system, sans-serif';
+  l2Ctx.textAlign = 'left';
+  l2Ctx.fillText('McClure et al. (2004, Science) fMRI 神经双系统实时激活比对', padL + 16, boxY + 26);
+
+  // System bars: Limbic beta (triggered only at t=0) vs PFC delta (constant across time)
+  const betaAct = Math.min(100, Math.round((1.15 - beta) * 95 + (cost / 100) * 20));
+  const deltaAct = Math.min(100, Math.round((delta - 0.72) * 320));
+  const commitBoost = l2Mode === 'commit' ? 24 : 0;
+  const effDelta = Math.min(100, deltaAct + commitBoost);
+
+  const drawBar = (yPos, label, val, color, note) => {
+    l2Ctx.fillStyle = '#cfd5e4';
+    l2Ctx.font = '12px -apple-system, sans-serif';
+    l2Ctx.textAlign = 'left';
+    l2Ctx.fillText(label, padL + 16, yPos);
+
+    l2Ctx.fillStyle = color;
+    l2Ctx.font = 'bold 12px "SF Mono", monospace';
+    l2Ctx.textAlign = 'right';
+    l2Ctx.fillText(`${val}% 激活`, W - padL - 16, yPos);
+
+    const bw = W - padL * 2 - 32;
+    l2Ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    l2Ctx.beginPath(); l2Ctx.roundRect(padL + 16, yPos + 8, bw, 14, 7); l2Ctx.fill();
+
+    l2Ctx.fillStyle = color;
+    l2Ctx.beginPath(); l2Ctx.roundRect(padL + 16, yPos + 8, (bw * val) / 100, 14, 7); l2Ctx.fill();
+
+    l2Ctx.fillStyle = '#8b93a7';
+    l2Ctx.font = '10.5px -apple-system, sans-serif';
+    l2Ctx.textAlign = 'left';
+    l2Ctx.fillText(note, padL + 16, yPos + 36);
+  };
+
+  drawBar(
+    boxY + 58,
+    '🔥 β 系统（边缘奖赏区：腹侧纹状体 / mPFC）',
+    betaAct,
+    '#f06a6a',
+    '只在「此刻免受痛苦 / 立刻拿好处 (d=0)」时剧烈放电；面对明天则迅速熄火'
+  );
+  drawBar(
+    boxY + 128,
+    '🧠 δ 系统（前额叶控制区：dlPFC / 后顶叶 PPC）',
+    effDelta,
+    '#56ccf2',
+    l2Mode === 'commit'
+      ? '已挂载 Ulysses 承诺装置：把反悔惩罚提前绑定到今天，有效制衡 β 冲动'
+      : '负责远期复利计算；但在纯口头誓言下容易在 t=0 瞬间被 β 系统压制'
+  );
+
+  // Metrics & verdict
+  const pEl = document.getElementById('l2-m-plan');
+  const eEl = document.getElementById('l2-m-exec');
+  pEl.textContent = (planScore >= 0 ? '+' : '') + planScore.toFixed(1);
+  pEl.style.color = planScore > 0 ? 'var(--cyan)' : 'var(--muted)';
+  document.getElementById('l2-b-plan').style.width = `${Math.max(8, Math.min(100, 50 + planScore))}%`;
+
+  eEl.textContent = (execScore >= 0 ? '+' : '') + execScore.toFixed(1);
+  eEl.style.color = execScore > 0 ? 'var(--green)' : 'var(--coral)';
+  document.getElementById('l2-b-exec').style.width = `${Math.max(8, Math.min(100, 50 + execScore))}%`;
+  document.getElementById('l2-b-exec').style.backgroundColor = execScore > 0 ? 'var(--green)' : 'var(--coral)';
+
+  const verd = document.getElementById('l2-verdict');
+  if (willPlan && !willExec) {
+    verd.style.background = 'var(--coral-dim)';
+    verd.style.borderColor = 'rgba(240,106,106,0.38)';
+    verd.innerHTML = `🔄 <strong>经典动态不一致（14 天连续鸽子闭环）</strong>：昨晚算清收益 +${planScore.toFixed(1)}，但一到今早面对即时痛感 ${cost}，未来价值被 β=${beta.toFixed(2)} 斩断至净亏损 ${execScore.toFixed(1)}。点一下「老练型 + 承诺装置」看看如何改写今天！`;
+  } else if (willExec) {
+    verd.style.background = 'var(--green-dim)';
+    verd.style.borderColor = 'rgba(76,217,139,0.35)';
+    verd.innerHTML = l2Mode === 'commit'
+      ? `⚓ <strong>Ulysses 承诺装置破局成功！</strong>：通过押金/公开契约/流程自动化在 t=0 注入反悔成本，今早净效用翻正为 +${execScore.toFixed(1)}，14 天连续落地执行！`
+      : `✅ <strong>跨期执行一致</strong>：当前 β=${beta.toFixed(2)} 够高或任务启动阻力足够低，今早净效用仍为 +${execScore.toFixed(1)}，无需额外锁定也能落地。`;
+  } else {
+    verd.style.background = 'var(--cyan-dim)';
+    verd.style.borderColor = 'rgba(86,204,242,0.32)';
+    verd.innerHTML = `⚖️ <strong>理性放弃</strong>：痛感成本过高且 δ 折现后昨晚净收益已为负 (${planScore.toFixed(1)})，这不是拖延，而是本身不划算。`;
+  }
+}
+
+l2Beta.addEventListener('input', renderLab2);
+l2Delta.addEventListener('input', renderLab2);
+l2Cost.addEventListener('input', renderLab2);
+document.getElementById('l2-mode-naive').addEventListener('click', (e) => {
+  l2Mode = 'naive';
+  e.target.classList.add('active');
+  document.getElementById('l2-mode-commit').classList.remove('active');
+  renderLab2();
+});
+document.getElementById('l2-mode-commit').addEventListener('click', (e) => {
+  l2Mode = 'commit';
+  e.target.classList.add('active');
+  document.getElementById('l2-mode-naive').classList.remove('active');
+  renderLab2();
+});
+renderLab2();
+
+// ============================================================
+// LAB 3: HOOK VS TRUST LTV SANDBOX
+// ============================================================
+const l3Canvas = document.getElementById('lab3-canvas');
+const l3Ctx = l3Canvas.getContext('2d');
+const l3Hook = document.getElementById('l3-hook');
+const l3Qual = document.getElementById('l3-qual');
+let l3BetaPop = 0.45; // audience beta
+
+function renderLab3() {
+  const H0 = parseInt(l3Hook.value, 10);
+  const Q = parseInt(l3Qual.value, 10);
+
+  document.getElementById('l3-hook-val').textContent = `${H0}%（${H0 >= 75 ? '极强即时抓手' : (H0 <= 25 ? '慢热少钩子' : '适中前3秒钩子')}）`;
+  document.getElementById('l3-qual-val').textContent = `${Q}%（${Q >= 75 ? '高定真交付' : (Q <= 45 ? '低交付水货' : '中等常规品质')}）`;
+
+  // Model Day 0 CTR (driven by H0 & audience impatience 1-beta)
+  const impatience = 1.25 - l3BetaPop;
+  const ctr = Math.min(18, Math.max(0.8, 1.2 + (H0 / 100) * 8.5 * impatience + (Q / 100) * 1.4));
+
+  // Expectation gap penalty if H0 exceeds Q by >15
+  const overPromise = Math.max(0, H0 - Q - 12);
+  const retention7 = Math.max(8, Math.min(95, Q * 0.92 - overPromise * 1.15 + (H0 > 35 && overPromise === 0 ? 6 : 0)));
+  const retention30 = Math.max(4, Math.min(92, retention7 * (0.55 + 0.42 * (Q / 100)) - overPromise * 0.65));
+
+  // Composite LTV Index: traffic volume (CTR) * retained trust
+  const ltvIndex = (ctr * 0.95) * (retention30 / 100) * 14.5;
+
+  const W = l3Canvas.width, H = l3Canvas.height;
+  l3Ctx.clearRect(0, 0, W, H);
+  l3Ctx.fillStyle = '#0e1017';
+  l3Ctx.fillRect(0, 0, W, H);
+
+  const padL = 52, padR = 26, padT = 50, padB = 54;
+  const pW = W - padL - padR, pH = H - padT - padB;
+
+  l3Ctx.fillStyle = '#cfd5e4';
+  l3Ctx.font = 'bold 12px -apple-system, sans-serif';
+  l3Ctx.textAlign = 'left';
+  l3Ctx.fillText('商业全周期转化漏斗（Day 0 喂饱 β 系统 → Day 7/30 兑现 δ 长期复利）', padL, 24);
+
+  l3Ctx.font = '11px -apple-system, sans-serif';
+  l3Ctx.fillStyle = '#56ccf2'; l3Ctx.fillText(`● 受众现时偏差 β = ${l3BetaPop.toFixed(2)}`, padL, 41);
+  l3Ctx.fillStyle = '#f06a6a'; l3Ctx.fillText(`● 期望透支惩罚: ${overPromise > 0 ? '-' + Math.round(overPromise * 1.15) + '%' : '0% (安全匹配)'}`, padL + 175, 41);
+
+  // Horizontal grid
+  l3Ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (pH * g) / 4;
+    l3Ctx.beginPath(); l3Ctx.moveTo(padL, y); l3Ctx.lineTo(padL + pW, y); l3Ctx.stroke();
+    l3Ctx.fillStyle = '#7f879c';
+    l3Ctx.font = '10px "SF Mono", monospace';
+    l3Ctx.textAlign = 'right';
+    l3Ctx.fillText(`${100 - g * 25}%`, padL - 8, y + 4);
+  }
+
+  // Draw 4 bars representing normalized performance stages
+  const bars = [
+    { label: 'Day 0 即时吸引\n(相对峰值 %)', val: Math.min(100, (ctr / 12) * 100), raw: `${ctr.toFixed(1)}% CTR`, col: '#56ccf2' },
+    { label: 'Day 1 体验完播\n/ 到店首感', val: Math.min(100, (Q * 0.8 + H0 * 0.2 - overPromise * 0.7)), raw: `${Math.round(Math.max(10, Q * 0.8 + H0 * 0.2 - overPromise * 0.7))}%`, col: '#e8b86d' },
+    { label: 'Day 7 留存率\n/ 好评口碑', val: retention7, raw: `${retention7.toFixed(0)}%`, col: overPromise > 15 ? '#f06a6a' : '#4cd98b' },
+    { label: 'Day 30 复购\n& LTV 健康度', val: Math.min(100, ltvIndex), raw: `${ltvIndex.toFixed(1)} 分`, col: ltvIndex >= 65 ? '#4cd98b' : (ltvIndex < 38 ? '#f06a6a' : '#e8b86d') }
+  ];
+
+  const colW = pW / 4;
+  const barW = Math.min(72, colW * 0.56);
+  bars.forEach((b, i) => {
+    const cx = padL + i * colW + colW / 2;
+    const clamped = Math.max(4, Math.min(100, b.val));
+    const bh = (clamped / 100) * pH;
+    const bx = cx - barW / 2;
+    const by = padT + pH - bh;
+
+    l3Ctx.fillStyle = b.col;
+    l3Ctx.beginPath(); l3Ctx.roundRect(bx, by, barW, bh, [8, 8, 2, 2]); l3Ctx.fill();
+
+    l3Ctx.fillStyle = '#fff';
+    l3Ctx.font = 'bold 12px "SF Mono", monospace';
+    l3Ctx.textAlign = 'center';
+    l3Ctx.fillText(b.raw, cx, by - 8);
+
+    const lines = b.label.split('\n');
+    l3Ctx.fillStyle = '#969db0';
+    l3Ctx.font = '11px -apple-system, sans-serif';
+    l3Ctx.fillText(lines[0], cx, padT + pH + 18);
+    if (lines[1]) l3Ctx.fillText(lines[1], cx, padT + pH + 34);
+  });
+
+  document.getElementById('l3-m-ctr').textContent = `${ctr.toFixed(1)}%`;
+  const ltvEl = document.getElementById('l3-m-ltv');
+  ltvEl.textContent = ltvIndex.toFixed(1);
+  ltvEl.style.color = ltvIndex >= 65 ? 'var(--green)' : (ltvIndex < 38 ? 'var(--coral)' : 'var(--amber)');
+
+  const verd = document.getElementById('l3-verdict');
+  if (overPromise > 15) {
+    verd.style.background = 'var(--coral-dim)';
+    verd.style.borderColor = 'rgba(240,106,106,0.38)';
+    verd.innerHTML = `⚠️ <strong>空心诱饵透支陷阱！</strong>：首日点击虽冲到 ${ctr.toFixed(1)}%，但即时钩子 (${H0}%) 严重透支真实品质 (${Q}%)，核销/阅读后信任崩塌，30 日 LTV 暴跌至 <strong>${ltvIndex.toFixed(1)}</strong>。`;
+  } else if (H0 < 30 && l3BetaPop < 0.55) {
+    verd.style.background = 'var(--amber-dim)';
+    verd.style.borderColor = 'rgba(232,184,109,0.38)';
+    verd.innerHTML = `🐢 <strong>好货死于冷淡 t=0</strong>：你的真实实力有 ${Q}%，但快刷公域受众 (β=${l3BetaPop.toFixed(2)}) 没耐心等 10 秒后才出彩，首日仅 ${ctr.toFixed(1)}% 点击，白白浪费高定交付！`;
+  } else {
+    verd.style.background = 'var(--green-dim)';
+    verd.style.borderColor = 'rgba(76,217,139,0.35)';
+    verd.innerHTML = `✨ <strong>双系统协同黄金区</strong>：用 ${H0}% 真实高光样本在 t=0 喂饱 β 系统，再靠 ${Q}% 硬实力兑现 δ 长期预期，兼得高首跳 (${ctr.toFixed(1)}%) 与 <strong>${ltvIndex.toFixed(1)}</strong> 复购 LTV！`;
+  }
+}
+
+l3Hook.addEventListener('input', renderLab3);
+l3Qual.addEventListener('input', renderLab3);
+const setScBtn = (activeId) => {
+  ['l3-sc-feed', 'l3-sc-b2b', 'l3-sc-trap'].forEach(id => {
+    document.getElementById(id).classList.toggle('active', id === activeId);
+  });
+};
+document.getElementById('l3-sc-feed').addEventListener('click', () => {
+  l3BetaPop = 0.45; l3Hook.value = 75; l3Qual.value = 82; setScBtn('l3-sc-feed'); renderLab3();
+});
+document.getElementById('l3-sc-b2b').addEventListener('click', () => {
+  l3BetaPop = 0.78; l3Hook.value = 50; l3Qual.value = 90; setScBtn('l3-sc-b2b'); renderLab3();
+});
+document.getElementById('l3-sc-trap').addEventListener('click', () => {
+  l3BetaPop = 0.45; l3Hook.value = 95; l3Qual.value = 35; setScBtn('l3-sc-trap'); renderLab3();
+});
+renderLab3();
+
+// ============================================================
+// QUIZ
+// ============================================================
+const answers = {
+  q1: {
+    right: 'B',
+    ok: '✅ 正确！双曲线贴现函数 V = A / (1 + kD) 的斜率在接近 D=0 处极度陡峭、在远期趋于平坦，因此大小两条曲线随着观察点靠近今天必然发生交叉反转；而指数贴现保持恒定折现比例，永远满足时间一致性。',
+    err: '❌ 回到实验台 1，把「等待天数」从 22 天一路往左拖向 0 天，同时打开灰色虚线对比：指数贴现两条虚线永远平行不相交，只有双曲线才会在靠近 D=0 时交叉反转。正确答案是 B。'
+  },
+  q2: {
+    right: 'C',
+    ok: '✅ 正确！McClure et al. (2004, Science) 用 fMRI 证实大脑存在时间估值的双系统分工：边缘奖赏区（β 系统）对「立刻可得 d=0」存在断崖式偏爱，而外侧前额叶（δ 系统）跨所有时间点理性估值。',
+    err: '❌ 请看实验台 2 下方的 fMRI 双脑区对比：边缘奖赏区只在选项包含「立刻可得」时暴涨，而前额叶在所有时间点稳定激活。正确答案是 C。'
+  },
+  q3: {
+    right: 'A',
+    ok: '✅ 正确！天真型规划者误以为明天的自己不受现时偏差 β 影响，结果明天变成新的 t=0 时再次被边缘系统截胡；老练型通过设计「承诺装置」改写 t=0 的即时损益（比如增加反悔成本或自动化消除启动摩擦），从而锁定长期行动。',
+    err: '❌ 在实验台 2 切换「天真型 Naive」和「老练型 + 承诺装置」对比 14 天执行格子就能看清：口头立 Flag 改不了 t=0 的收益方程，只有承诺装置才能在 t=0 直接抬高执行净效用。选 A。'
+  }
+};
+
+let lastSummary = '';
+document.getElementById('submit-quiz').addEventListener('click', () => {
+  let score = 0;
+  const picks = [];
+  ['q1', 'q2', 'q3'].forEach((k, idx) => {
+    const sel = document.querySelector(`input[name="${k}"]:checked`);
+    const fb = document.getElementById(`fb-${idx + 1}`);
+    const val = sel ? sel.value : '未作答';
+    picks.push(`Q${idx + 1}:${val}`);
+    if (val === answers[k].right) {
+      score++;
+      fb.className = 'feedback ok';
+      fb.textContent = answers[k].ok;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = answers[k].err;
+    }
+  });
+  const box = document.getElementById('score-box');
+  box.style.display = 'flex';
+  document.getElementById('score-text').textContent = `本次得分：${score} / 3`;
+  lastSummary = `【ZPD Day 08 答题反馈】得分 ${score}/3（${picks.join('，')}）。请帮我更新 learning_log.json 并据此调整明天的认知难度。`;
+  document.getElementById('copy-hint').textContent = score === 3
+    ? '完美掌握！明天可从时间贴现推进到「漂移扩散模型（DDM）」或「空间频率计算美学」！'
+    : '建议回到上方 3 个实验台调节交叉点、β-δ 承诺锁与即时钩子比例后再测一次！';
+});
+
+document.getElementById('copy-quiz').addEventListener('click', async () => {
+  if (!lastSummary) {
+    alert('请先点击「提交并核验答案」哦！');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(lastSummary);
+    document.getElementById('copy-hint').textContent = '已复制到剪贴板！直接粘贴发给 AI 即可同步学习记录。';
+  } catch (e) {
+    prompt('复制下方文本发给 AI：', lastSummary);
+  }
+});
+</script>
+</body>
+</html>
