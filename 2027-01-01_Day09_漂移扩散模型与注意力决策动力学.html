@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Day 09 · 漂移扩散模型（DDM）与注意力决策动力学（aDDM）：为什么用户犹豫越久越难下单？</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #14161e;
+    --surface-2: #1c1f2b;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #eef1f7;
+    --muted: #969db0;
+    --amber: #e8b86d;
+    --amber-dim: rgba(232, 184, 109, 0.14);
+    --cyan: #56ccf2;
+    --cyan-dim: rgba(86, 204, 242, 0.12);
+    --coral: #f06a6a;
+    --coral-dim: rgba(240, 106, 106, 0.14);
+    --green: #4cd98b;
+    --green-dim: rgba(76, 217, 139, 0.14);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167, 139, 250, 0.14);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(circle at 14% 0%, rgba(86,204,242,0.09), transparent 44%),
+                radial-gradient(circle at 86% 18%, rgba(232,184,109,0.08), transparent 42%),
+                var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    padding-bottom: 96px;
+  }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 12, 16, 0.86);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1080px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 14px; }
+  .back-link {
+    font-size: 12.5px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+    transition: all 0.2s;
+  }
+  .back-link:hover { color: #fff; border-color: rgba(255,255,255,0.28); }
+  .brand { font-size: 13px; color: var(--amber); font-weight: 600; letter-spacing: 0.05em; text-decoration: none; }
+  .nav-links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .nav-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: #fff; }
+
+  /* Hero */
+  .hero { padding: 54px 0 36px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--amber); background: var(--amber-dim); border: 1px solid rgba(232,184,109,0.35);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(26px, 4.0vw, 40px);
+    line-height: 1.25; letter-spacing: -0.02em; font-weight: 800;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #ffffff 18%, #56ccf2 56%, #e8b86d 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-lead { font-size: 16.5px; color: #c8cedd; max-width: 920px; margin-bottom: 28px; }
+  .zpd-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+  }
+  .zpd-item-label { font-size: 12px; color: var(--amber); font-weight: 600; margin-bottom: 4px; }
+  .zpd-item-text { font-size: 13.5px; color: var(--muted); }
+
+  /* Sections */
+  section { margin-top: 58px; }
+  .section-tag {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--cyan);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  h2 { font-size: 25px; font-weight: 750; margin-bottom: 16px; color: #fff; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: #f2f4fa; }
+  p { margin-bottom: 14px; color: #cfd5e4; font-size: 15.5px; }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 5px; font-size: 0.9em; color: #f2d59c;
+  }
+
+  .formula-box {
+    background: #101219; border: 1px solid rgba(232,184,109,0.26); border-radius: 12px;
+    padding: 15px 18px; margin: 16px 0; font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px; color: #fff2da; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+  }
+  .formula-note { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 13px; color: var(--muted); }
+  .callout {
+    border-left: 3px solid var(--amber);
+    background: linear-gradient(90deg, rgba(232,184,109,0.1), transparent);
+    padding: 16px 20px; border-radius: 0 12px 12px 0; margin: 20px 0;
+    font-size: 15px; color: #f6e7cb;
+  }
+
+  .lab-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    margin: 24px 0;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.32);
+  }
+  .lab-header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .lab-title { font-size: 18px; font-weight: 700; color: #fff; }
+  .lab-sub { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+  .pill {
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(86,204,242,0.3);
+    white-space: nowrap;
+  }
+
+  .lab-grid-2 {
+    display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; align-items: start;
+  }
+  @media (max-width: 860px) {
+    .lab-grid-2 { grid-template-columns: 1fr; }
+    .lab-card { padding: 18px; }
+    .container { padding: 0 16px; }
+  }
+
+  canvas {
+    width: 100%; height: auto; display: block;
+    background: #0e1017; border: 1px solid var(--border); border-radius: 14px;
+  }
+
+  .controls { display: grid; gap: 14px; }
+  .ctrl-group {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px;
+  }
+  .ctrl-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 13.5px; font-weight: 600; margin-bottom: 7px; color: #e8ecf5; flex-wrap: wrap;
+  }
+  .ctrl-val { font-family: "SF Mono", Menlo, monospace; color: var(--amber); font-size: 13px; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--amber); cursor: pointer;
+  }
+
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.btn {
+    background: var(--surface-2); color: #dce2f0; border: 1px solid var(--border);
+    padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s;
+  }
+  button.btn:hover:not(:disabled) { border-color: rgba(255,255,255,0.28); color: #fff; }
+  button.btn.active {
+    background: var(--amber-dim); color: var(--amber); border-color: rgba(232,184,109,0.5);
+  }
+  button.btn.primary {
+    background: linear-gradient(135deg, #e8b86d, #d89b42); color: #121318; border: none;
+  }
+  button.btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+  button.btn.cyan-btn {
+    background: linear-gradient(135deg, #56ccf2, #38a9d6); color: #0b131c; border: none;
+  }
+  button.btn.cyan-btn:hover:not(:disabled) { filter: brightness(1.06); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px;
+  }
+  .metric-box {
+    background: #0f1118; border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px;
+  }
+  .metric-label { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+  .metric-num { font-family: "SF Mono", Menlo, monospace; font-size: 17px; font-weight: 700; color: #fff; }
+
+  .bar-wrap { margin-top: 8px; height: 7px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background-color 0.25s ease; }
+
+  .verdict-box {
+    margin-top: 4px; padding: 12px 15px; border-radius: 11px;
+    border: 1px solid rgba(86,204,242,0.3); background: var(--cyan-dim);
+    font-size: 13.5px; color: #dff5ff; line-height: 1.65;
+  }
+
+  .card-grid-3 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px;
+  }
+  .mini-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+  }
+  .mini-card h4 { font-size: 15.5px; color: var(--amber); margin-bottom: 8px; }
+  .mini-card p { font-size: 14px; color: var(--muted); margin-bottom: 0; }
+
+  /* Quiz */
+  .quiz-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
+    padding: 20px 22px; margin-bottom: 16px;
+  }
+  .quiz-q { font-size: 15.5px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+  .options { display: grid; gap: 8px; }
+  .opt-label {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; cursor: pointer; font-size: 14px; color: #dce2f0; transition: all 0.16s;
+  }
+  .opt-label:hover { border-color: rgba(232,184,109,0.4); }
+  .opt-label input { margin-top: 4px; accent-color: var(--amber); }
+  .feedback {
+    display: none; margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.65;
+  }
+  .feedback.ok { display: block; background: var(--green-dim); border: 1px solid rgba(76,217,139,0.35); color: #d6fce8; }
+  .feedback.err { display: block; background: var(--coral-dim); border: 1px solid rgba(240,106,106,0.35); color: #ffdcdc; }
+
+  .score-box {
+    display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    margin-top: 18px; padding: 16px 20px; border-radius: 14px;
+    background: var(--surface-2); border: 1px solid rgba(232,184,109,0.35);
+  }
+  .score-text { font-size: 18px; font-weight: 800; color: var(--amber); }
+  .copy-hint { font-size: 13px; color: var(--muted); }
+
+  /* References */
+  .ref-list { display: grid; gap: 10px; margin-top: 16px; }
+  .ref-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+    font-size: 13.5px; color: #cfd5e4;
+  }
+  .ref-item a { color: var(--cyan); text-decoration: none; word-break: break-all; }
+  .ref-item a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a class="back-link" href="./index.html">← 返回学习档案馆</a>
+      <a class="brand" href="#top">ZPD · DAY 09</a>
+    </div>
+    <div class="nav-links">
+      <a href="#theory">模型桥梁</a>
+      <a href="#lab1">实验1·随机游走SAT</a>
+      <a href="#lab2">实验2·aDDM注视放大</a>
+      <a href="#lab3">实验3·早停与首图工程</a>
+      <a href="#quiz">原理检验</a>
+      <a href="#refs">参考论文</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container" id="top">
+  <header class="hero">
+    <div class="eyebrow">ZPD 每日认知拓展 · Day 09 · Lv.3 机制与实证模型</div>
+    <h1>为什么用户在主页停留 1.5 秒还是划走，而把视线锁在主图上就能逆转胜负？——从 Ratcliff 漂移扩散模型（DDM）到 Krajbich 注意力决策动力学（aDDM）</h1>
+    <p class="hero-lead">
+      在 Day 04（前注意视觉显著性）和 Day 05（静态信号检测论 <code>d′</code> 与 <code>c</code>）中，我们看清了大脑「看见什么」和「在哪条线拍板」。但现实决策不是一帧静止拍照——大脑是用<strong>数百毫秒内的随机证据积累</strong>来做决定的！今天我们跨入进阶认知建模：用 <strong>Ratcliff DDM</strong> 把「正确率」与「反应时 RT」统一进同一条随机游走方程，再用 <strong>aDDM（Attentional DDM）</strong> 揭开「视线停留即价值放大」的神经数学本质。
+    </p>
+    <div class="zpd-strip">
+      <div>
+        <div class="zpd-item-label">已知锚点（Day 04 + Day 05）</div>
+        <div class="zpd-item-text">已掌握视觉显著性抢首眼（FIT/Itti-Koch）与静态信号检测 <code>d′/c</code> 的解耦，理解信息流时间压力和审片误杀。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">今日跨越（ZPD Lv.3）</div>
+        <div class="zpd-item-text">从「静态一刀切」跨入「毫秒级动态积分」：用漂移率 <code>v</code>、边界 <code>a</code>、起点 <code>z</code> 与注视折扣 <code>θ</code> 统一解释犹豫、点击与错杀。</div>
+      </div>
+      <div>
+        <div class="zpd-item-label">直接迁移领域</div>
+        <div class="zpd-item-text">商业视觉抓视线放大转化、小红书/点评停留时长预测、AI 多智能体审片「动态边界早停（Early-Exit）」省算力。</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: THEORY -->
+  <section id="theory">
+    <div class="section-tag">Part 01 · 从静态 SDT 跃迁到动态证据积累</div>
+    <h2>为什么静态信号检测论（SDT）看不见「犹豫的成本」？</h2>
+    <p>
+      Day 05 的信号检测论只看最终结果（命中/虚警），却把「0.3 秒果断下单」和「纠结 6 秒才勉强点」当成同一件事。1978 年，认知心理学家 <strong>Roger Ratcliff</strong> 提出<strong>漂移扩散模型（Drift-Diffusion Model, DDM）</strong>（并在 Gold &amp; Shadlen 2007 *Annual Review of Neuroscience* 的猴脑顶叶 LIP 神经元放电实验中获得生理实证）：大脑并非直接比较瞬时信号，而是在毫秒级时间步长里，沿着带白噪声的斜坡持续累积相对证据 <code>X(t)</code>，直到撞上两条吸收边界之一才触发动作。
+    </p>
+    <div class="formula-box">
+      <span>dX(t) = v · dt + σ · dW(t) &nbsp;&nbsp;|&nbsp;&nbsp; X(0) = z ∈ (0, a) &nbsp;&nbsp;|&nbsp;&nbsp; RT = T<sub>er</sub> + T<sub>decision</sub></span>
+      <span class="formula-note">v=漂移率(信噪比) · a=决策边界间距(谨慎度) · z=先验起点 · σ=神经噪声 · T<sub>er</sub>=非决策编解码耗时</span>
+    </div>
+
+    <div class="card-grid-3">
+      <div class="mini-card">
+        <h4>1. 漂移率 v vs 边界宽度 a</h4>
+        <p>图像质感越硬核、卖点越清晰，漂移率 <code>v</code> 越陡，撞线又快又准；而把门槛 <code>a</code> 拉宽（要求万无一失），虽然准确率上升，反应时却按 <code>a²</code> 量级暴增——这就是<strong>速度–准确率权衡（SAT）</strong>。</p>
+      </div>
+      <div class="mini-card">
+        <h4>2. 起点偏置 z：品牌信任的数学位置</h4>
+        <p>用户对老品牌/个人 IP 有先验好感时，证据起点 <code>z</code> 天生更靠近上边界 <code>a</code>（<code>z &gt; a/2</code>）：它<strong>不改变作品本身的漂移率 v</strong>，却只需很少额外证据就能撞线成交，同时大幅缩短犹豫时间。</p>
+      </div>
+      <div class="mini-card">
+        <h4>3. aDDM 折扣因子 θ：看哪里，哪里变贵</h4>
+        <p>2010 年 Krajbich, Armel &amp; Rangel（*Nature Neuroscience*）证明：注视 A 时，没被注视的 B 的主观价值会被乘以折扣因子 <code>θ ≈ 0.3</code>！<strong>视觉注视不是在「读取」偏好，而是在实时「制造」偏好倾斜</strong>。</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      💡 <strong>一条公式贯通前三课：</strong> Day 04 的显著性地图决定了眼睛<strong>先看谁、看多久</strong>；Day 09 的 aDDM 把这多出来的几百毫秒注视直接兑换成 <code>(1 - θ)</code> 倍的<strong>净漂移率增益</strong>；如果同时背景杂乱分散视线，<code>v</code> 被拉平且 <code>σ</code> 放大，用户轨迹就会在两条边界之间来回震荡消耗耐心，最终触发划走！
+    </div>
+  </section>
+
+  <!-- LAB 1 -->
+  <section id="lab1">
+    <div class="section-tag">Interactive Lab 01 · Ratcliff DDM 随机游走与 SAT 引擎</div>
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">实验台 1：12 条神经证据随机游走轨迹 × 双边界 RT 分布</div>
+          <div class="lab-sub">拖拽漂移率 v、边界宽度 a、起点偏置 z 与噪声 σ，亲眼看清准确率、反应时长尾分布与 SAT 权衡</div>
+        </div>
+        <span class="pill">Ratcliff (1978, 2008)</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab1-canvas" width="600" height="390"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>漂移率 v（作品信噪比 / 视觉说服力）</span>
+              <span class="ctrl-val" id="l1-v-val">v = +0.18</span>
+            </div>
+            <input type="range" id="l1-v" min="-30" max="45" value="18" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>边界间距 a（谨慎度 / 决策门槛）</span>
+              <span class="ctrl-val" id="l1-a-val">a = 1.20</span>
+            </div>
+            <input type="range" id="l1-a" min="60" max="220" value="120" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>先验起点 z/a（品牌好感 / 初始偏置）</span>
+              <span class="ctrl-val" id="l1-z-val">z = 0.50a (无偏)</span>
+            </div>
+            <input type="range" id="l1-z" min="20" max="80" value="50" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>神经/环境噪声 σ（信息流干扰杂念）</span>
+              <span class="ctrl-val" id="l1-s-val">σ = 0.30</span>
+            </div>
+            <input type="range" id="l1-s" min="15" max="55" value="30" />
+          </div>
+
+          <div class="btn-group">
+            <button class="btn primary" id="l1-resample">▶ 重放 12 条随机轨迹</button>
+            <button class="btn" id="l1-pre-fast">⚡ 高v窄界 (信息流)</button>
+            <button class="btn" id="l1-pre-slow">🔍 谨慎宽界 (高客单)</button>
+            <button class="btn" id="l1-pre-bias">👑 强IP先验 (高z)</button>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">理论/仿真点击下单率 P(Up)</div>
+              <div class="metric-num" id="l1-m-acc" style="color: var(--green);">--%</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">平均决策反应时 Mean RT</div>
+              <div class="metric-num" id="l1-m-rt" style="color: var(--cyan);">-- ms</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l1-verdict">加载中...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAB 2 -->
+  <section id="lab2">
+    <div class="section-tag">Interactive Lab 02 · Krajbich aDDM 注视权重实验台</div>
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">实验台 2：aDDM「注视放大器」——为什么多看一眼，平庸选项也能反超？</div>
+          <div class="lab-sub">模拟眼神在选项 A（己方作品）与选项 B（竞品）间来回跳跃；未注视项被乘以折扣因子 θ（实证 ≈ 0.30）</div>
+        </div>
+        <span class="pill">Krajbich et al. (2010, Nat Neurosci)</span>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab2-canvas" width="600" height="400"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>己方 A 真实价值 V<sub>A</sub> vs 竞品 B 价值 V<sub>B</sub></span>
+              <span class="ctrl-val" id="l2-val-txt">V<sub>A</sub>=6.0 | V<sub>B</sub>=6.5</span>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
+              <div>
+                <div style="font-size:11.5px; color:var(--cyan); margin-bottom:2px;">己方 A 品质 (1–10)</div>
+                <input type="range" id="l2-va" min="1" max="10" step="0.5" value="6" />
+              </div>
+              <div>
+                <div style="font-size:11.5px; color:var(--coral); margin-bottom:2px;">竞品 B 品质 (1–10)</div>
+                <input type="range" id="l2-vb" min="1" max="10" step="0.5" value="6.5" />
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>眼睛注视 A 的时间占比（视觉显著性抢镜）</span>
+              <span class="ctrl-val" id="l2-gaze-val">72% 看 A / 28% 看 B</span>
+            </div>
+            <input type="range" id="l2-gaze" min="15" max="85" value="72" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span>未注视折扣因子 θ（1.0 = 纯理性无注视偏置）</span>
+              <span class="ctrl-val" id="l2-theta-val">θ = 0.30 (强隧道效应)</span>
+            </div>
+            <input type="range" id="l2-theta" min="5" max="100" value="30" />
+          </div>
+
+          <div class="btn-group">
+            <button class="btn primary" id="l2-replay">▶ 运行 1 条实时眼动模拟 + 200次蒙特卡洛</button>
+            <button class="btn" id="l2-pre-tie">⚖️ 同分看A更久 (6 vs 6)</button>
+            <button class="btn" id="l2-pre-upset">🎯 弱A靠强视觉反杀</button>
+            <button class="btn" id="l2-pre-pure">🤖 关闭偏置 (θ=1.0)</button>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">200 次竞争中「选 A 胜率」</div>
+              <div class="metric-num" id="l2-m-wina" style="color: var(--cyan);">--%</div>
+              <div class="bar-wrap"><div class="bar-fill" id="l2-b-wina" style="width:50%; background:var(--cyan);"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">平均注视决策耗时</div>
+              <div class="metric-num" id="l2-m-rt" style="color: var(--amber);">-- ms</div>
+              <div class="bar-wrap"><div class="bar-fill" id="l2-b-rt" style="width:50%; background:var(--amber);"></div></div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l2-verdict">加载中...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAB 3 -->
+  <section id="lab3">
+    <div class="section-tag">Interactive Lab 03 · AI 审片动态早停 &amp; 商业首图防划走沙盒</div>
+    <div class="lab-card">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">实验台 3：DDM 折叠边界（Collapsing Bounds）与「早停省算力 / 黄金 800ms」工程台</div>
+          <div class="lab-sub">在两个真实战场验证 DDM：AI 审片如何用「折叠边界早停」省掉 60% 重模型推理，以及商家首图如何锁住不耐烦的划走边界</div>
+        </div>
+        <span class="pill">工程与商业落地</span>
+      </div>
+
+      <div class="btn-group" style="margin-bottom: 18px;">
+        <button class="btn active" id="l3-tab-ai">🤖 战场 A：AI 审片动态早停（省算力/防错杀）</button>
+        <button class="btn" id="l3-tab-feed">📸 战场 B：信息流 800ms 折叠边界防划走</button>
+      </div>
+
+      <div class="lab-grid-2">
+        <div>
+          <canvas id="lab3-canvas" width="600" height="360"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span id="l3-p1-label">边界随时间折叠急躁度 λ（Collapsing Slope）</span>
+              <span class="ctrl-val" id="l3-p1-val">λ = 0.45</span>
+            </div>
+            <input type="range" id="l3-p1" min="0" max="90" value="45" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span id="l3-p2-label">初始决策严谨度 a₀（越宽越稳但越慢）</span>
+              <span class="ctrl-val" id="l3-p2-val">a₀ = 1.40</span>
+            </div>
+            <input type="range" id="l3-p2" min="80" max="200" value="140" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-row">
+              <span id="l3-p3-label">难判别/灰色样本比例（低 v 纠结区占比）</span>
+              <span class="ctrl-val" id="l3-p3-val">30% 灰色纠结图</span>
+            </div>
+            <input type="range" id="l3-p3" min="10" max="70" value="30" />
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label" id="l3-m1-label">算力 / 时间节省 vs 死守全量</div>
+              <div class="metric-num" id="l3-m1-val" style="color: var(--green);">--%</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label" id="l3-m2-label">最终判决准确率 / 留存点击率</div>
+              <div class="metric-num" id="l3-m2-val" style="color: var(--cyan);">--%</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="l3-verdict">加载中...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz">
+    <div class="section-tag">Part 04 · 核心原理检验（3 道非开放式验证）</div>
+    <h2>今天真的吃透了吗？</h2>
+    <p>结合上方 3 个交互实验台的数学规律完成检验，提交后可一键复制答题摘要发回给 AI，以更新你的 <code>learning_log.json</code> 进度。</p>
+
+    <div class="quiz-item">
+      <div class="quiz-q">1. 在 Ratcliff 漂移扩散模型（DDM）中，如果保持作品客观信噪比（漂移率 v）和神经噪声（σ）不变，仅因为用户对某个老品牌有很强的先验好感，最直接改变的是哪个参数，会带来什么可观测现象？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q1" value="A" /> A. 仅大幅拉宽边界间距 a，导致用户犹豫更久、但正确率直线上升</label>
+        <label class="opt-label"><input type="radio" name="q1" value="B" /> B. 将起点偏置 z 推向「接受/下单」上边界，使其在更少证据下更快撞线成交</label>
+        <label class="opt-label"><input type="radio" name="q1" value="C" /> C. 强制让未注视折扣 θ 从 0.30 降到 0，使大脑无法看见其他竞品</label>
+        <label class="opt-label"><input type="radio" name="q1" value="D" /> D. 使反应时（RT）分布彻底变成左右完全对称的正态分布，消除长尾</label>
+      </div>
+      <div class="feedback" id="fb-1"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="quiz-q">2. 根据 Krajbich, Armel &amp; Rangel (2010) 在《Nature Neuroscience》提出的 aDDM 模型，当两个菜品/作品的真实内在吸引力非常接近（V_A ≈ V_B），且未注视折扣因子 θ ≈ 0.30 时，决定最终选择的核心物理杠杆是什么？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q2" value="A" /> A. 大脑会彻底忽略眼睛正在看谁，完全靠随机抛硬币做 50/50 决定</label>
+        <label class="opt-label"><input type="radio" name="q2" value="B" /> B. 谁的真实品质 V 高出 0.1 分就必赢，视线停留时间只是选择后的副产物</label>
+        <label class="opt-label"><input type="radio" name="q2" value="C" /> C. 被眼睛注视时间更长的选项获得 (1 - θ) 倍的价值权重放大，净漂移率向该选项倾斜并显著提高其胜率</label>
+        <label class="opt-label"><input type="radio" name="q2" value="D" /> D. 把 θ 调小到 0.30 会让所有决策的反应时变短为固定的 100 毫秒</label>
+      </div>
+      <div class="feedback" id="fb-2"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="quiz-q">3. 把 Day 05（静态信号检测论）与 Day 09（DDM 动态边界）结合，如果要在 AI 审片流水线中「既大幅节省重型模型推理成本，又避免把疑难边缘大片草率误杀」，最符合 DDM 原理的工程架构是？</div>
+      <div class="options">
+        <label class="opt-label"><input type="radio" name="q3" value="A" /> A. 让高确定性样本（高 |v|）在边界早停直接放行/拦截，把长时间在零点附近震荡未撞线的「灰色样本」路由给高配重型模型复核</label>
+        <label class="opt-label"><input type="radio" name="q3" value="B" /> B. 把决策边界 a 缩到极窄（几乎为 0），让所有图片都在第 1 步瞬间随便二选一</label>
+        <label class="opt-label"><input type="radio" name="q3" value="C" /> C. 不论样本难易全部强行拉宽边界到极大，让所有图片都跑满最长思考时间后再统一判决</label>
+        <label class="opt-label"><input type="radio" name="q3" value="D" /> D. 在折叠边界斜率 λ 极大时直接随机丢弃未撞线的样本，不做任何二级兜底</label>
+      </div>
+      <div class="feedback" id="fb-3"></div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn primary" id="submit-quiz">提交并核验答案</button>
+      <button class="btn cyan-btn" id="copy-quiz">一键复制答题摘要</button>
+    </div>
+
+    <div class="score-box" id="score-box">
+      <div class="score-text" id="score-text">本次得分：0 / 3</div>
+      <div class="copy-hint" id="copy-hint">点击右侧「一键复制答题摘要」，直接粘贴发给 AI 即可同步更新档案。</div>
+    </div>
+  </section>
+
+  <!-- REFERENCES -->
+  <section id="refs">
+    <div class="section-tag">Part 05 · 真实可核查学术文献与来源</div>
+    <h2>延伸精读与原始出处</h2>
+    <div class="ref-list">
+      <div class="ref-item">
+        <strong>1. Ratcliff, R. (1978).</strong> A theory of memory retrieval. <em>Psychological Review</em>, 85(2), 59–108. (奠定认知科学双边界漂移扩散模型 DDM 的原始文献)<br/>
+        <a href="https://doi.org/10.1037/0033-295X.85.2.59" target="_blank" rel="noopener">https://doi.org/10.1037/0033-295X.85.2.59</a>
+      </div>
+      <div class="ref-item">
+        <strong>2. Ratcliff, R., &amp; McKoon, G. (2008).</strong> The diffusion decision model: theory and data for two-choice decision tasks. <em>Neural Computation</em>, 20(4), 873–922. (PMC 全文开放访问：详述 v、a、z 分别对应难易度、速度准确率权衡与先验偏置)<br/>
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2474742/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC2474742/</a>
+      </div>
+      <div class="ref-item">
+        <strong>3. Krajbich, I., Armel, C., &amp; Rangel, A. (2010).</strong> Visual fixations and the computation and comparison of value in simple choice. <em>Nature Neuroscience</em>, 13(10), 1292–1298. (首次提出 aDDM，实证测量未注视选项折扣因子 θ ≈ 0.30)<br/>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/20835253/" target="_blank" rel="noopener">https://pubmed.ncbi.nlm.nih.gov/20835253/</a>
+      </div>
+      <div class="ref-item">
+        <strong>4. Krajbich, I., &amp; Rangel, A. (2011).</strong> Multialternative drift-diffusion model predicts the relationship between visual fixations and choice in value-based decisions. <em>PNAS</em>, 108(33), 13852–13857. (将 aDDM 扩展到三选一及多选一信息流竞争场景)<br/>
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3158210/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC3158210/</a>
+      </div>
+      <div class="ref-item">
+        <strong>5. Krajbich, I., Lu, D., Camerer, C., &amp; Rangel, A. (2012).</strong> The attentional drift-diffusion model extends to simple purchasing decisions. <em>Frontiers in Psychology</em>, 3, 193. (把 aDDM 实证拓展到真实商品定价与购买决策)<br/>
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3374478/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC3374478/</a>
+      </div>
+      <div class="ref-item">
+        <strong>6. Gold, J. I., &amp; Shadlen, M. N. (2007).</strong> The neural basis of decision making. <em>Annual Review of Neuroscience</em>, 30, 535–574. (证实顶叶皮层 LIP 神经元放电率正是物理层面的证据积分漂移扩散器)<br/>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/17600525/" target="_blank" rel="noopener">https://pubmed.ncbi.nlm.nih.gov/17600525/</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+// Deterministic / fast Box-Muller Gaussian RNG
+function randn() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+
+// ============================================================
+// LAB 1: RATCLIFF DDM RANDOM WALK & RT DISTRIBUTION
+// ============================================================
+const l1Canvas = document.getElementById('lab1-canvas');
+const l1Ctx = l1Canvas.getContext('2d');
+const l1V = document.getElementById('l1-v');
+const l1A = document.getElementById('l1-a');
+const l1Z = document.getElementById('l1-z');
+const l1S = document.getElementById('l1-s');
+
+let l1Seed = 1;
+
+function simulateDDMTrajectories(v, a, zFrac, sigma, count = 12, maxTime = 2.6, dt = 0.015) {
+  const z = a * zFrac;
+  const paths = [];
+  for (let i = 0; i < count; i++) {
+    let x = z;
+    let t = 0;
+    const pts = [{ t: 0, x }];
+    let outcome = 'timeout';
+    while (t < maxTime) {
+      t += dt;
+      x += v * dt + sigma * Math.sqrt(dt) * randn();
+      if (x >= a) {
+        pts.push({ t, x: a });
+        outcome = 'upper';
+        break;
+      } else if (x <= 0) {
+        pts.push({ t, x: 0 });
+        outcome = 'lower';
+        break;
+      } else {
+        pts.push({ t, x });
+      }
+    }
+    paths.push({ pts, outcome, rt: t + 0.25 }); // T_er = 250ms
+  }
+  return paths;
+}
+
+function monteCarloDDMStats(v, a, zFrac, sigma, n = 400) {
+  const z = a * zFrac;
+  const dt = 0.012;
+  const sqrtDt = Math.sqrt(dt);
+  let upperCount = 0;
+  let totalRt = 0;
+  const upBins = new Array(16).fill(0);
+  const lowBins = new Array(16).fill(0);
+  const maxT = 2.6;
+
+  for (let i = 0; i < n; i++) {
+    let x = z;
+    let t = 0;
+    let hit = 'upper';
+    while (t < 4.5) {
+      t += dt;
+      x += v * dt + sigma * sqrtDt * randn();
+      if (x >= a) { hit = 'upper'; break; }
+      if (x <= 0) { hit = 'lower'; break; }
+    }
+    if (x < a && x > 0) hit = x >= a / 2 ? 'upper' : 'lower';
+    if (hit === 'upper') upperCount++;
+    totalRt += (t + 0.25);
+    const bin = Math.min(15, Math.floor((t / maxT) * 16));
+    if (hit === 'upper') upBins[bin]++;
+    else lowBins[bin]++;
+  }
+  return {
+    pUp: (upperCount / n) * 100,
+    meanRtMs: Math.round((totalRt / n) * 1000),
+    upBins,
+    lowBins
+  };
+}
+
+function renderLab1() {
+  const v = parseInt(l1V.value, 10) / 100;
+  const a = parseInt(l1A.value, 10) / 100;
+  const zFrac = parseInt(l1Z.value, 10) / 100;
+  const sigma = parseInt(l1S.value, 10) / 100;
+
+  document.getElementById('l1-v-val').textContent = `v = ${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+  document.getElementById('l1-a-val').textContent = `a = ${a.toFixed(2)}`;
+  document.getElementById('l1-z-val').textContent = `z = ${zFrac.toFixed(2)}a (${zFrac > 0.54 ? '偏向上界下单' : (zFrac < 0.46 ? '偏向下界划走' : '中立无偏')})`;
+  document.getElementById('l1-s-val').textContent = `σ = ${sigma.toFixed(2)}`;
+
+  const paths = simulateDDMTrajectories(v, a, zFrac, sigma, 12, 2.6, 0.015);
+  const mc = monteCarloDDMStats(v, a, zFrac, sigma, 450);
+
+  const W = l1Canvas.width, H = l1Canvas.height;
+  l1Ctx.clearRect(0, 0, W, H);
+  l1Ctx.fillStyle = '#0e1017';
+  l1Ctx.fillRect(0, 0, W, H);
+
+  const padL = 56, padR = 26, padT = 66, padB = 64;
+  const pW = W - padL - padR, pH = H - padT - padB;
+  const maxT = 2.6;
+
+  // Title
+  l1Ctx.fillStyle = '#cfd5e4';
+  l1Ctx.font = 'bold 12px -apple-system, sans-serif';
+  l1Ctx.textAlign = 'left';
+  l1Ctx.fillText('DDM 双边界随机游走轨迹 + 上/下边界反应时 (RT) 偏态分布直方图', padL, 22);
+
+  const tToX = (t) => padL + (Math.min(t, maxT) / maxT) * pW;
+  const valToY = (val) => padT + pH - (val / a) * pH;
+
+  // Upper & Lower RT Histograms (drawn outward from bounds!)
+  const maxBin = Math.max(1, ...mc.upBins, ...mc.lowBins);
+  const binW = pW / 16;
+  for (let b = 0; b < 16; b++) {
+    const bx = padL + b * binW + 1;
+    const bw = binW - 2;
+    const upH = (mc.upBins[b] / maxBin) * 34;
+    if (upH > 0.5) {
+      l1Ctx.fillStyle = 'rgba(76, 217, 139, 0.38)';
+      l1Ctx.fillRect(bx, padT - upH - 2, bw, upH);
+    }
+    const lowH = (mc.lowBins[b] / maxBin) * 34;
+    if (lowH > 0.5) {
+      l1Ctx.fillStyle = 'rgba(240, 106, 106, 0.38)';
+      l1Ctx.fillRect(bx, padT + pH + 2, bw, lowH);
+    }
+  }
+
+  // Grid & Boundaries
+  l1Ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  l1Ctx.setLineDash([4, 4]);
+  const yMid = valToY(a * 0.5);
+  l1Ctx.beginPath(); l1Ctx.moveTo(padL, yMid); l1Ctx.lineTo(padL + pW, yMid); l1Ctx.stroke();
+  l1Ctx.setLineDash([]);
+
+  // Top Boundary (+a)
+  l1Ctx.strokeStyle = '#4cd98b';
+  l1Ctx.lineWidth = 2.5;
+  l1Ctx.beginPath(); l1Ctx.moveTo(padL, padT); l1Ctx.lineTo(padL + pW, padT); l1Ctx.stroke();
+  l1Ctx.fillStyle = '#4cd98b';
+  l1Ctx.font = 'bold 11px -apple-system, sans-serif';
+  l1Ctx.textAlign = 'left';
+  l1Ctx.fillText(`▲ 上边界 a=${a.toFixed(2)}（点击/采纳）`, padL + 6, padT - 6);
+
+  // Bottom Boundary (0)
+  l1Ctx.strokeStyle = '#f06a6a';
+  l1Ctx.lineWidth = 2.5;
+  l1Ctx.beginPath(); l1Ctx.moveTo(padL, padT + pH); l1Ctx.lineTo(padL + pW, padT + pH); l1Ctx.stroke();
+  l1Ctx.fillStyle = '#f06a6a';
+  l1Ctx.fillText('▼ 下边界 0（划走/拒绝）', padL + 6, padT + pH + 15);
+
+  // Expected drift mean line
+  l1Ctx.strokeStyle = 'rgba(232, 184, 109, 0.45)';
+  l1Ctx.lineWidth = 2;
+  l1Ctx.setLineDash([6, 4]);
+  const zY = valToY(a * zFrac);
+  l1Ctx.beginPath();
+  l1Ctx.moveTo(padL, zY);
+  const endValMean = Math.max(0, Math.min(a, a * zFrac + v * maxT));
+  const tEndMean = v > 0 ? Math.min(maxT, (a - a * zFrac) / v) : (v < 0 ? Math.min(maxT, -(a * zFrac) / v) : maxT);
+  l1Ctx.lineTo(tToX(tEndMean), valToY(endValMean));
+  l1Ctx.stroke();
+  l1Ctx.setLineDash([]);
+
+  // Plot 12 trajectories
+  paths.forEach((p, idx) => {
+    const col = p.outcome === 'upper' ? 'rgba(76, 217, 139, 0.72)' : (p.outcome === 'lower' ? 'rgba(240, 106, 106, 0.72)' : 'rgba(86, 204, 242, 0.65)');
+    l1Ctx.strokeStyle = col;
+    l1Ctx.lineWidth = idx === 0 ? 2.4 : 1.35;
+    l1Ctx.beginPath();
+    p.pts.forEach((pt, j) => {
+      const px = tToX(pt.t);
+      const py = valToY(pt.x);
+      if (j === 0) l1Ctx.moveTo(px, py);
+      else l1Ctx.lineTo(px, py);
+    });
+    l1Ctx.stroke();
+    const last = p.pts[p.pts.length - 1];
+    l1Ctx.fillStyle = col;
+    l1Ctx.beginPath(); l1Ctx.arc(tToX(last.t), valToY(last.x), 3.2, 0, Math.PI * 2); l1Ctx.fill();
+  });
+
+  // Start point marker z
+  l1Ctx.fillStyle = '#e8b86d';
+  l1Ctx.beginPath(); l1Ctx.arc(padL, zY, 5.5, 0, Math.PI * 2); l1Ctx.fill();
+  l1Ctx.font = 'bold 11px "SF Mono", monospace';
+  l1Ctx.textAlign = 'right';
+  l1Ctx.fillText(`z=${(zFrac * a).toFixed(2)}`, padL - 7, zY + 4);
+
+  // X Axis ticks
+  l1Ctx.fillStyle = '#969db0';
+  l1Ctx.font = '10.5px "SF Mono", monospace';
+  l1Ctx.textAlign = 'center';
+  for (let sec = 0; sec <= 2.5; sec += 0.5) {
+    l1Ctx.fillText(`${Math.round(sec * 1000 + 250)}ms`, tToX(sec), H - 10);
+  }
+
+  // Update Metrics & Verdict
+  document.getElementById('l1-m-acc').textContent = `${mc.pUp.toFixed(1)}%`;
+  document.getElementById('l1-m-acc').style.color = mc.pUp >= 65 ? 'var(--green)' : (mc.pUp < 45 ? 'var(--coral)' : 'var(--amber)');
+  document.getElementById('l1-m-rt').textContent = `${mc.meanRtMs} ms`;
+
+  const verd = document.getElementById('l1-verdict');
+  if (a >= 1.75 && mc.meanRtMs > 1200) {
+    verd.style.background = 'var(--amber-dim)';
+    verd.style.borderColor = 'rgba(232,184,109,0.38)';
+    verd.innerHTML = `⏳ <strong>典型 SAT（速度换准确率）</strong>：把边界拉宽到 <code>a=${a.toFixed(2)}</code> 虽压低了噪声误触，让点击/正确率升至 <strong>${mc.pUp.toFixed(1)}%</strong>，但平均决策时间飙升到 <strong>${mc.meanRtMs} ms</strong>——在信息流场景用户早就等不及划走了。`;
+  } else if (zFrac > 0.62 && v <= 0.12) {
+    verd.style.background = 'var(--cyan-dim)';
+    verd.style.borderColor = 'rgba(86,204,242,0.38)';
+    verd.innerHTML = `👑 <strong>品牌/IP 先验起点红利</strong>：尽管当期信号漂移率仅 <code>v=${v.toFixed(2)}</code>，但强先验起点 <code>z=${zFrac.toFixed(2)}a</code> 让证据一出发就贴近上边界，短短 <strong>${mc.meanRtMs} ms</strong> 内即实现 <strong>${mc.pUp.toFixed(1)}%</strong> 高转化。`;
+  } else if (v >= 0.25 && a <= 1.1) {
+    verd.style.background = 'var(--green-dim)';
+    verd.style.borderColor = 'rgba(76,217,139,0.38)';
+    verd.innerHTML = `⚡ <strong>视觉直出暴击区</strong>：高信噪比 <code>v=+${v.toFixed(2)}</code> + 轻决策门槛 <code>a=${a.toFixed(2)}</code>，平均仅需 <strong>${mc.meanRtMs} ms</strong> 就以 <strong>${mc.pUp.toFixed(1)}%</strong> 胜率撞线！`;
+  } else {
+    verd.style.background = 'var(--surface-2)';
+    verd.style.borderColor = 'rgba(255,255,255,0.14)';
+    verd.innerHTML = `🎯 <strong>动态证据积分中</strong>：上边界绿柱与下边界红柱均呈现典型的「右偏长尾 RT 分布」；若 <code>|v|</code> 接近 0，轨迹受噪声 <code>σ=${sigma.toFixed(2)}</code> 支配而拉长犹豫时间。`;
+  }
+}
+
+[l1V, l1A, l1Z, l1S].forEach(el => el.addEventListener('input', renderLab1));
+document.getElementById('l1-resample').addEventListener('click', renderLab1);
+document.getElementById('l1-pre-fast').addEventListener('click', () => {
+  l1V.value = 32; l1A.value = 85; l1Z.value = 50; l1S.value = 26; renderLab1();
+});
+document.getElementById('l1-pre-slow').addEventListener('click', () => {
+  l1V.value = 14; l1A.value = 195; l1Z.value = 50; l1S.value = 30; renderLab1();
+});
+document.getElementById('l1-pre-bias').addEventListener('click', () => {
+  l1V.value = 8; l1A.value = 120; l1Z.value = 72; l1S.value = 28; renderLab1();
+});
+renderLab1();
+
+// ============================================================
+// LAB 2: KRAJBICH aDDM (ATTENTIONAL DRIFT-DIFFUSION MODEL)
+// ============================================================
+const l2Canvas = document.getElementById('lab2-canvas');
+const l2Ctx = l2Canvas.getContext('2d');
+const l2Va = document.getElementById('l2-va');
+const l2Vb = document.getElementById('l2-vb');
+const l2Gaze = document.getElementById('l2-gaze');
+const l2Theta = document.getElementById('l2-theta');
+
+function simOneAddm(va, vb, gazeProbA, theta) {
+  const d = 0.0022;
+  const sigma = 0.022;
+  const dt = 10; // ms
+  let rdv = 0;
+  let t = 0;
+  let fix = Math.random() < gazeProbA ? 'A' : 'B';
+  let switchTimer = 180 + Math.random() * 180;
+  const pts = [{ t: 0, rdv: 0, fix }];
+  let winner = 'A';
+
+  while (t < 3500) {
+    t += dt;
+    switchTimer -= dt;
+    if (switchTimer <= 0) {
+      fix = Math.random() < gazeProbA ? 'A' : 'B';
+      switchTimer = 160 + Math.random() * 200;
+    }
+    const driftPerMs = fix === 'A' ? d * (va - theta * vb) : d * (theta * va - vb);
+    rdv += driftPerMs * dt + sigma * randn();
+    if (rdv >= 1.0) {
+      pts.push({ t, rdv: 1.0, fix });
+      winner = 'A';
+      break;
+    }
+    if (rdv <= -1.0) {
+      pts.push({ t, rdv: -1.0, fix });
+      winner = 'B';
+      break;
+    }
+    pts.push({ t, rdv, fix });
+  }
+  if (rdv > -1 && rdv < 1) winner = rdv >= 0 ? 'A' : 'B';
+  return { pts, winner, rt: t + 200 };
+}
+
+function renderLab2() {
+  const va = parseFloat(l2Va.value);
+  const vb = parseFloat(l2Vb.value);
+  const gazePctA = parseInt(l2Gaze.value, 10);
+  const gazeProbA = gazePctA / 100;
+  const theta = parseInt(l2Theta.value, 10) / 100;
+
+  document.getElementById('l2-val-txt').textContent = `V_A = ${va.toFixed(1)} | V_B = ${vb.toFixed(1)}`;
+  document.getElementById('l2-gaze-val').textContent = `${gazePctA}% 看 A / ${100 - gazePctA}% 看 B`;
+  document.getElementById('l2-theta-val').textContent = `θ = ${theta.toFixed(2)} (${theta < 0.45 ? '强注视放大' : (theta > 0.85 ? '近乎无偏置' : '中等折扣')})`;
+
+  // Run 200 Monte Carlo trials
+  let winsA = 0, sumRt = 0;
+  const N = 200;
+  let sampleRun = null;
+  for (let i = 0; i < N; i++) {
+    const r = simOneAddm(va, vb, gazeProbA, theta);
+    if (r.winner === 'A') winsA++;
+    sumRt += r.rt;
+    if (i === 0) sampleRun = r;
+  }
+  const winRateA = (winsA / N) * 100;
+  const meanRt = Math.round(sumRt / N);
+
+  const W = l2Canvas.width, H = l2Canvas.height;
+  l2Ctx.clearRect(0, 0, W, H);
+  l2Ctx.fillStyle = '#0e1017';
+  l2Ctx.fillRect(0, 0, W, H);
+
+  // Top Visual Comparison Cards (A vs B)
+  const padL = 28, padR = 28;
+  const cardW = (W - padL * 2 - 22) / 2, cardH = 88;
+  const yTop = 22;
+
+  const effDriftA = (va - theta * vb).toFixed(2);
+  const effDriftB = (theta * va - vb).toFixed(2);
+
+  // Card A
+  l2Ctx.fillStyle = 'rgba(86, 204, 242, 0.10)';
+  l2Ctx.strokeStyle = 'rgba(86, 204, 242, 0.65)';
+  l2Ctx.lineWidth = 2;
+  l2Ctx.beginPath(); l2Ctx.roundRect(padL, yTop, cardW, cardH, 12); l2Ctx.fill(); l2Ctx.stroke();
+  l2Ctx.fillStyle = '#56ccf2';
+  l2Ctx.font = 'bold 13px -apple-system, sans-serif';
+  l2Ctx.textAlign = 'left';
+  l2Ctx.fillText(`👁️ 注视己方 A (${gazePctA}% 时间)`, padL + 14, yTop + 24);
+  l2Ctx.fillStyle = '#eef1f7';
+  l2Ctx.font = '12px "SF Mono", monospace';
+  l2Ctx.fillText(`净拉扯 = ${va.toFixed(1)} - ${theta.toFixed(2)}×${vb.toFixed(1)} = ${effDriftA > 0 ? '+' : ''}${effDriftA}`, padL + 14, yTop + 48);
+  l2Ctx.fillStyle = '#969db0';
+  l2Ctx.font = '11px -apple-system, sans-serif';
+  l2Ctx.fillText('看 A 时，B 的吸引力被缩水为 θ 倍', padL + 14, yTop + 70);
+
+  // Card B
+  const xB = padL + cardW + 22;
+  l2Ctx.fillStyle = 'rgba(240, 106, 106, 0.10)';
+  l2Ctx.strokeStyle = 'rgba(240, 106, 106, 0.6)';
+  l2Ctx.beginPath(); l2Ctx.roundRect(xB, yTop, cardW, cardH, 12); l2Ctx.fill(); l2Ctx.stroke();
+  l2Ctx.fillStyle = '#f06a6a';
+  l2Ctx.font = 'bold 13px -apple-system, sans-serif';
+  l2Ctx.fillText(`👁️ 注视竞品 B (${100 - gazePctA}% 时间)`, xB + 14, yTop + 24);
+  l2Ctx.fillStyle = '#eef1f7';
+  l2Ctx.font = '12px "SF Mono", monospace';
+  l2Ctx.fillText(`净拉扯 = ${theta.toFixed(2)}×${va.toFixed(1)} - ${vb.toFixed(1)} = ${effDriftB}`, xB + 14, yTop + 48);
+  l2Ctx.fillStyle = '#969db0';
+  l2Ctx.font = '11px -apple-system, sans-serif';
+  l2Ctx.fillText('看 B 时，A 的吸引力同样被打折', xB + 14, yTop + 70);
+
+  // Bottom RDV Trajectory
+  const gTop = 148, gBot = H - 46, gH = gBot - gTop;
+  const gLeft = 54, gRight = W - 24, gW = gRight - gLeft;
+  const maxMs = Math.max(1400, sampleRun.rt);
+
+  const msToX = (ms) => gLeft + (Math.min(ms, maxMs) / maxMs) * gW;
+  const rdvToY = (r) => gTop + ((1 - r) / 2) * gH;
+
+  l2Ctx.fillStyle = '#cfd5e4';
+  l2Ctx.font = 'bold 12px -apple-system, sans-serif';
+  l2Ctx.textAlign = 'left';
+  l2Ctx.fillText('单次相对决策变量 (RDV) 实时轨迹：青段=眼睛正看 A，红段=眼睛正看 B', gLeft, gTop - 16);
+
+  // Bounds
+  l2Ctx.strokeStyle = '#56ccf2';
+  l2Ctx.lineWidth = 2;
+  l2Ctx.beginPath(); l2Ctx.moveTo(gLeft, gTop); l2Ctx.lineTo(gRight, gTop); l2Ctx.stroke();
+  l2Ctx.fillStyle = '#56ccf2'; l2Ctx.font = 'bold 11px -apple-system, sans-serif';
+  l2Ctx.fillText('+1 选择 A', gLeft + 6, gTop - 4);
+
+  l2Ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  l2Ctx.setLineDash([4, 4]);
+  l2Ctx.beginPath(); l2Ctx.moveTo(gLeft, rdvToY(0)); l2Ctx.lineTo(gRight, rdvToY(0)); l2Ctx.stroke();
+  l2Ctx.setLineDash([]);
+
+  l2Ctx.strokeStyle = '#f06a6a';
+  l2Ctx.lineWidth = 2;
+  l2Ctx.beginPath(); l2Ctx.moveTo(gLeft, gBot); l2Ctx.lineTo(gRight, gBot); l2Ctx.stroke();
+  l2Ctx.fillStyle = '#f06a6a';
+  l2Ctx.fillText('-1 选择 B', gLeft + 6, gBot + 14);
+
+  // Draw colored segments by fixation!
+  const pts = sampleRun.pts;
+  l2Ctx.lineWidth = 2.6;
+  for (let i = 1; i < pts.length; i++) {
+    l2Ctx.strokeStyle = pts[i].fix === 'A' ? '#56ccf2' : '#f06a6a';
+    l2Ctx.beginPath();
+    l2Ctx.moveTo(msToX(pts[i - 1].t), rdvToY(pts[i - 1].rdv));
+    l2Ctx.lineTo(msToX(pts[i].t), rdvToY(pts[i].rdv));
+    l2Ctx.stroke();
+  }
+  const last = pts[pts.length - 1];
+  l2Ctx.fillStyle = sampleRun.winner === 'A' ? '#56ccf2' : '#f06a6a';
+  l2Ctx.beginPath(); l2Ctx.arc(msToX(last.t), rdvToY(last.rdv), 5, 0, Math.PI * 2); l2Ctx.fill();
+
+  l2Ctx.fillStyle = '#969db0';
+  l2Ctx.font = '10.5px "SF Mono", monospace';
+  l2Ctx.textAlign = 'center';
+  l2Ctx.fillText('0 ms', gLeft, H - 10);
+  l2Ctx.fillText(`${Math.round(maxMs / 2)} ms`, gLeft + gW / 2, H - 10);
+  l2Ctx.fillText(`${Math.round(maxMs)} ms`, gRight - 14, H - 10);
+
+  // Metrics & verdict
+  const winEl = document.getElementById('l2-m-wina');
+  winEl.textContent = `${winRateA.toFixed(1)}%`;
+  winEl.style.color = winRateA >= 55 ? 'var(--cyan)' : (winRateA <= 45 ? 'var(--coral)' : 'var(--amber)');
+  document.getElementById('l2-b-wina').style.width = `${winRateA}%`;
+  document.getElementById('l2-m-rt').textContent = `${meanRt} ms`;
+  document.getElementById('l2-b-rt').style.width = `${Math.min(100, (meanRt / 2500) * 100)}%`;
+
+  const verd = document.getElementById('l2-verdict');
+  if (va < vb && winRateA > 55) {
+    verd.style.background = 'var(--cyan-dim)';
+    verd.style.borderColor = 'rgba(86,204,242,0.38)';
+    verd.innerHTML = `🎯 <strong>注意力逆袭发生！</strong>：虽然竞品 B 真实品质 (${vb.toFixed(1)}) 略高于 A (${va.toFixed(1)})，但因为画面抢占了 <strong>${gazePctA}% 注视时间</strong>且未注视项被 θ=${theta.toFixed(2)} 打折，己方 A 在 200 次盲选中竟拿下 <strong>${winRateA.toFixed(1)}%</strong> 胜率！`;
+  } else if (theta >= 0.9) {
+    verd.style.background = 'var(--surface-2)';
+    verd.style.borderColor = 'rgba(255,255,255,0.16)';
+    verd.innerHTML = `🤖 <strong>无注意力偏置（退化为标准 DDM）</strong>：当 θ=${theta.toFixed(2)} 接近 1 时，无论眼睛盯谁看多久，胜负几乎完全由客观差值 (V_A - V_B = ${(va - vb).toFixed(1)}) 决定。`;
+  } else {
+    verd.style.background = 'var(--amber-dim)';
+    verd.style.borderColor = 'rgba(232,184,109,0.38)';
+    verd.innerHTML = `👁️ <strong>注视即估值杠杆</strong>：每次视线落在 A 上，净漂移斜率变成 <code>${effDriftA}</code>；滑去 B 时则变成 <code>${effDriftB}</code>。在商业主图设计中，减少无效杂物就是把宝贵的注视占比全锁在核心卖点上。`;
+  }
+}
+
+[l2Va, l2Vb, l2Gaze, l2Theta].forEach(el => el.addEventListener('input', renderLab2));
+document.getElementById('l2-replay').addEventListener('click', renderLab2);
+document.getElementById('l2-pre-tie').addEventListener('click', () => {
+  l2Va.value = 6.0; l2Vb.value = 6.0; l2Gaze.value = 72; l2Theta.value = 30; renderLab2();
+});
+document.getElementById('l2-pre-upset').addEventListener('click', () => {
+  l2Va.value = 5.5; l2Vb.value = 6.5; l2Gaze.value = 78; l2Theta.value = 25; renderLab2();
+});
+document.getElementById('l2-pre-pure').addEventListener('click', () => {
+  l2Va.value = 5.5; l2Vb.value = 6.5; l2Gaze.value = 78; l2Theta.value = 100; renderLab2();
+});
+renderLab2();
+
+// ============================================================
+// LAB 3: COLLAPSING BOUNDS — AI EARLY-EXIT VS FEED SCROLL-AWAY
+// ============================================================
+const l3Canvas = document.getElementById('lab3-canvas');
+const l3Ctx = l3Canvas.getContext('2d');
+const l3P1 = document.getElementById('l3-p1');
+const l3P2 = document.getElementById('l3-p2');
+const l3P3 = document.getElementById('l3-p3');
+let l3Mode = 'ai'; // 'ai' | 'feed'
+
+function renderLab3() {
+  const slope = parseInt(l3P1.value, 10) / 100; // collapse slope
+  const a0 = parseInt(l3P2.value, 10) / 100;    // half-width initial bound
+  const grayRatio = parseInt(l3P3.value, 10) / 100;
+
+  if (l3Mode === 'ai') {
+    document.getElementById('l3-p1-label').textContent = '灰色区重型复核兜底触发率（折叠兜底斜率 λ）';
+    document.getElementById('l3-p2-label').textContent = '轻模型早停信心边界 ±a₀';
+    document.getElementById('l3-p3-label').textContent = '输入流中「疑难模糊边缘图」占比';
+    document.getElementById('l3-p1-val').textContent = `λ = ${slope.toFixed(2)}`;
+    document.getElementById('l3-p2-val').textContent = `±${a0.toFixed(2)}`;
+    document.getElementById('l3-p3-val').textContent = `${Math.round(grayRatio * 100)}% 灰色纠结图`;
+  } else {
+    document.getElementById('l3-p1-label').textContent = '信息流用户「划走耐性坍塌率 λ」';
+    document.getElementById('l3-p2-label').textContent = '首屏黄金注意窗口阈值 ±a₀';
+    document.getElementById('l3-p3-label').textContent = '受众疲劳/模糊犹豫比例';
+    document.getElementById('l3-p1-val').textContent = `λ = ${slope.toFixed(2)}`;
+    document.getElementById('l3-p2-val').textContent = `±${a0.toFixed(2)}`;
+    document.getElementById('l3-p3-val').textContent = `${Math.round(grayRatio * 100)}% 高噪受众`;
+  }
+
+  // Simulate 240 items across easy (+-v_high) and gray (v_low)
+  const N = 240;
+  const maxT = 2.0;
+  const dt = 0.025;
+  let fastExitCount = 0;
+  let escalateCount = 0;
+  let correctCount = 0;
+  const showcasePaths = [];
+
+  for (let i = 0; i < N; i++) {
+    const isGray = Math.random() < grayRatio;
+    const trueLabel = Math.random() < 0.55 ? 1 : -1;
+    const vMag = isGray ? 0.18 : 1.05;
+    const v = trueLabel * vMag;
+    const sigma = 0.42;
+    let x = 0;
+    let t = 0;
+    let dec = 0;
+    let escalated = false;
+    const pts = [{ t: 0, x: 0 }];
+
+    while (t < maxT) {
+      t += dt;
+      const bound = Math.max(0.22, a0 * Math.exp(-slope * t));
+      x += v * dt + sigma * Math.sqrt(dt) * randn();
+      if (i < 10) pts.push({ t, x });
+      if (x >= bound) { dec = 1; break; }
+      if (x <= -bound) { dec = -1; break; }
+    }
+    if (dec === 0) {
+      escalated = true;
+      escalateCount++;
+      // Heavy model or user finally falls back
+      dec = l3Mode === 'ai' ? (Math.random() < 0.96 ? trueLabel : -trueLabel) : -1;
+    } else {
+      fastExitCount++;
+      // If collapsing bound forced early dubious hit:
+      if (l3Mode === 'ai' && isGray && t > 1.2 && Math.random() < 0.12) {
+        escalated = true;
+      }
+    }
+    if (dec === trueLabel) correctCount++;
+    if (i < 10) showcasePaths.push({ pts, dec, trueLabel, escalated });
+  }
+
+  const W = l3Canvas.width, H = l3Canvas.height;
+  l3Ctx.clearRect(0, 0, W, H);
+  l3Ctx.fillStyle = '#0e1017';
+  l3Ctx.fillRect(0, 0, W, H);
+
+  const padL = 52, padR = 26, padT = 46, padB = 46;
+  const pW = W - padL - padR, pH = H - padT - padB;
+  const scaleY = 2.1;
+
+  const tToX = (t) => padL + (t / maxT) * pW;
+  const valToY = (val) => padT + pH / 2 - (val / scaleY) * (pH / 2);
+
+  l3Ctx.fillStyle = '#cfd5e4';
+  l3Ctx.font = 'bold 12px -apple-system, sans-serif';
+  l3Ctx.textAlign = 'left';
+  l3Ctx.fillText(
+    l3Mode === 'ai'
+      ? 'DDM 折叠边界早停机制：明确图早早撞线省算力，时间尽头未决样本送重模型兜底'
+      : '信息流耐性坍塌模型：随时间 t 推进，犹豫边界向内收紧，低漂移作品极易被直接划走',
+    padL, 24
+  );
+
+  // Zero line
+  l3Ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  l3Ctx.setLineDash([4, 4]);
+  l3Ctx.beginPath(); l3Ctx.moveTo(padL, valToY(0)); l3Ctx.lineTo(padL + pW, valToY(0)); l3Ctx.stroke();
+  l3Ctx.setLineDash([]);
+
+  // Draw collapsing upper & lower bounds
+  l3Ctx.strokeStyle = '#e8b86d';
+  l3Ctx.lineWidth = 2.5;
+  l3Ctx.beginPath();
+  for (let s = 0; s <= 40; s++) {
+    const t = (s / 40) * maxT;
+    const b = Math.max(0.22, a0 * Math.exp(-slope * t));
+    if (s === 0) l3Ctx.moveTo(tToX(t), valToY(b));
+    else l3Ctx.lineTo(tToX(t), valToY(b));
+  }
+  l3Ctx.stroke();
+
+  l3Ctx.strokeStyle = '#f06a6a';
+  l3Ctx.beginPath();
+  for (let s = 0; s <= 40; s++) {
+    const t = (s / 40) * maxT;
+    const b = -Math.max(0.22, a0 * Math.exp(-slope * t));
+    if (s === 0) l3Ctx.moveTo(tToX(t), valToY(b));
+    else l3Ctx.lineTo(tToX(t), valToY(b));
+  }
+  l3Ctx.stroke();
+
+  // Draw 10 sample trajectories
+  showcasePaths.forEach(p => {
+    l3Ctx.strokeStyle = p.escalated ? 'rgba(167, 139, 250, 0.85)' : (p.dec === 1 ? 'rgba(76, 217, 139, 0.72)' : 'rgba(240, 106, 106, 0.72)');
+    l3Ctx.lineWidth = p.escalated ? 2.2 : 1.5;
+    l3Ctx.beginPath();
+    p.pts.forEach((pt, idx) => {
+      if (idx === 0) l3Ctx.moveTo(tToX(pt.t), valToY(pt.x));
+      else l3Ctx.lineTo(tToX(pt.t), valToY(pt.x));
+    });
+    l3Ctx.stroke();
+  });
+
+  // Labels
+  l3Ctx.fillStyle = '#e8b86d'; l3Ctx.font = 'bold 11px -apple-system, sans-serif';
+  l3Ctx.fillText('+a(t) 折叠上界（早停放行 / 点击）', padL + 6, valToY(a0) - 6);
+  l3Ctx.fillStyle = '#f06a6a';
+  l3Ctx.fillText('-a(t) 折叠下界（早停拒收 / 划走）', padL + 6, valToY(-a0) + 14);
+  l3Ctx.fillStyle = '#969db0'; l3Ctx.textAlign = 'center';
+  l3Ctx.fillText('时间推进 t → 边界越收越窄（代表算力预算或用户耐性上限）', padL + pW / 2, H - 12);
+
+  // Update Metrics & Verdict
+  const accPct = (correctCount / N) * 100;
+  const fastPct = (fastExitCount / N) * 100;
+  const m1El = document.getElementById('l3-m1-val');
+  const m2El = document.getElementById('l3-m2-val');
+  const verd = document.getElementById('l3-verdict');
+
+  if (l3Mode === 'ai') {
+    const savedCost = Math.max(0, fastPct * 0.78);
+    document.getElementById('l3-m1-label').textContent = '重模型算力节省（早停直出比例）';
+    document.getElementById('l3-m2-label').textContent = '混合路由综合质检准确率';
+    m1El.textContent = `${savedCost.toFixed(1)}% 省算力`;
+    m2El.textContent = `${accPct.toFixed(1)}%`;
+    verd.style.background = 'var(--green-dim)';
+    verd.style.borderColor = 'rgba(76,217,139,0.35)';
+    verd.innerHTML = `🚀 <strong>DDM 混合早停路由收益</strong>：约 <strong>${fastPct.toFixed(0)}%</strong> 清晰好坏图在早期就撞破 <code>±a(t)</code> 边界直接结案，只把剩下的灰色纠结图路由给强模型，在保住 <strong>${accPct.toFixed(1)}%</strong> 高准确率的同时省下 <strong>${savedCost.toFixed(1)}%</strong> 推理开销！`;
+  } else {
+    const clickPct = (showcasePaths.filter(p => p.dec === 1).length / showcasePaths.length) * 5 + accPct * 0.78;
+    document.getElementById('l3-m1-label').textContent = '耐性耗尽前成功撞线占比';
+    document.getElementById('l3-m2-label').textContent = '有效视觉捕获转化预估';
+    m1El.textContent = `${fastPct.toFixed(1)}%`;
+    m2El.textContent = `${Math.min(95, clickPct).toFixed(1)}%`;
+    verd.style.background = slope > 0.55 ? 'var(--coral-dim)' : 'var(--cyan-dim)';
+    verd.style.borderColor = slope > 0.55 ? 'rgba(240,106,106,0.38)' : 'rgba(86,204,242,0.35)';
+    verd.innerHTML = slope > 0.55
+      ? `⚡ <strong>耐性边界急速坍塌 (λ=${slope.toFixed(2)})</strong>：用户越往后刷边界越窄，任何前 600ms 没拉开净漂移 <code>v</code> 的平庸构图都会在坍塌下界直接被划走！`
+      : `🎨 <strong>慢热宽容窗口</strong>：当用户处于主动搜索/测评心态（较低 λ）时，愿意给更长的积累时间，此时高定质感细节有充分空间稳定爬坡。`;
+  }
+}
+
+[l3P1, l3P2, l3P3].forEach(el => el.addEventListener('input', renderLab3));
+document.getElementById('l3-tab-ai').addEventListener('click', (e) => {
+  l3Mode = 'ai';
+  e.target.classList.add('active');
+  document.getElementById('l3-tab-feed').classList.remove('active');
+  renderLab3();
+});
+document.getElementById('l3-tab-feed').addEventListener('click', (e) => {
+  l3Mode = 'feed';
+  e.target.classList.add('active');
+  document.getElementById('l3-tab-ai').classList.remove('active');
+  renderLab3();
+});
+renderLab3();
+
+// ============================================================
+// QUIZ
+// ============================================================
+const answers = {
+  q1: {
+    right: 'B',
+    ok: '✅ 正确！在 Ratcliff DDM 中，先验偏好（如品牌熟悉度、信任先验）直接映射为初始证据起点 z 的偏移。它不改变刺激本身的漂移斜率 v，而是缩短到达偏爱边界所需的距离，从而同时推高选中概率与缩短反应时。',
+    err: '❌ 回到实验台 1，点一下「👑 强IP先验 (高z)」预设观察黄点位置：起点 z 上移让轨迹无需长途爬坡就能快速撞上绿线边界，而并未改变漂移率 v 或噪声 σ。正确答案是 B。'
+  },
+  q2: {
+    right: 'C',
+    ok: '✅ 正确！Krajbich 等人 (2010) 证明 aDDM 的核心在于未注视选项被乘以折扣因子 θ（约 0.30）。在两项价值相近时，眼睛看谁更久，净漂移速率就大幅向谁倾斜，视觉注视直接参与了偏好的实时计算与胜负逆转。',
+    err: '❌ 在实验台 2 点击「⚖️ 同分看A更久 (6 vs 6)」并对比「🤖 关闭偏置 (θ=1.0)」：当 θ=0.30 时，只要盯着 A 看 72% 时间，同分条件下 A 胜率可飙升到 80% 以上！正确答案是 C。'
+  },
+  q3: {
+    right: 'A',
+    ok: '✅ 正确！这正是 DDM 思想与 AI 工程结合的最佳范式：清晰样本拥有高 |v|，极快撞破早期边界结案（省去重模型）；只有在零点附近长期震荡的「灰色样本」才值得路由给昂贵重型推理或人工复核。',
+    err: '❌ 回到实验台 3「战场 A」，观察紫色/绿色曲线的区别：硬把所有样本拉宽边界浪费算力，把边界缩成 0 又会乱猜错杀；只有让明确样本早停直出、疑难样本进折叠兜底复核才两全其美。正确答案是 A。'
+  }
+};
+
+let lastSummary = '';
+document.getElementById('submit-quiz').addEventListener('click', () => {
+  let score = 0;
+  const picks = [];
+  ['q1', 'q2', 'q3'].forEach((k, idx) => {
+    const sel = document.querySelector(`input[name="${k}"]:checked`);
+    const fb = document.getElementById(`fb-${idx + 1}`);
+    const val = sel ? sel.value : '未作答';
+    picks.push(`Q${idx + 1}:${val}`);
+    if (val === answers[k].right) {
+      score++;
+      fb.className = 'feedback ok';
+      fb.textContent = answers[k].ok;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = answers[k].err;
+    }
+  });
+  const box = document.getElementById('score-box');
+  box.style.display = 'flex';
+  document.getElementById('score-text').textContent = `本次得分：${score} / 3`;
+  lastSummary = `【ZPD Day 09 答题反馈】得分 ${score}/3（${picks.join('，')}）。请帮我更新 learning_log.json 并据此调整明天的认知难度。`;
+  document.getElementById('copy-hint').textContent = score === 3
+    ? '完美掌握！明天可从认知动力学推进到「自然图像 1/f^α 空间频谱计算美学」或「维克里二价激励相容机制」！'
+    : '建议回到上方 3 个实验台调节边界 a、注视折扣 θ 与折叠斜率 λ 后再复测一次！';
+});
+
+document.getElementById('copy-quiz').addEventListener('click', async () => {
+  if (!lastSummary) {
+    alert('请先点击「提交并核验答案」哦！');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(lastSummary);
+    document.getElementById('copy-hint').textContent = '已复制到剪贴板！直接粘贴发给 AI 即可同步学习记录。';
+  } catch (e) {
+    prompt('复制下方文本发给 AI：', lastSummary);
+  }
+});
+</script>
+</body>
+</html>
